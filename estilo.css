@@ -52,6 +52,10 @@ main.wrap{position:relative;margin-top:-49px}
 .nota span,.nota a{gap:7px}
 .nota .icon,.oficial .icon{width:16px;height:16px}
 .nota a,.oficial,.aviso a{font-weight:700}
+.presidencia{display:flex;align-items:center;gap:14px;padding:14px 18px;background:white;border:1px solid var(--border);border-radius:16px;font:750 15px var(--display)}
+.presidencia small{display:block;color:var(--muted);font:400 13px DM,system-ui,sans-serif;margin-top:4px}
+.presidencia .icon:last-child{margin-left:auto}
+.presidencia:hover{border-color:var(--green)}
 .filtros{margin:26px 0 17px}
 h2 small{font:700 14px DM;vertical-align:middle;color:var(--green);background:#d9f1eb;padding:4px 9px;border-radius:10px}
 .fields label{height:44px;border:1px solid #d4e0e3;background:white;border-radius:11px;padding:0 13px;gap:7px;color:var(--muted);font-size:14px}

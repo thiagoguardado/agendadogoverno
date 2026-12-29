@@ -27,7 +27,7 @@ if(automatico) dia.value=brasilia().slice(0,10)
 const icon = id => `<svg class="icon" aria-hidden="true"><use href="icons.svg#${id}"/></svg>`
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
 const areas = {
-  MS:'heart-pulse',MME:'zap',MAPA:'wheat',MCID:'building-2',MIDR:'map',MPO:'chart-pie',MF:'wallet',
+  BCB:'landmark',MS:'heart-pulse',MME:'zap',MAPA:'wheat',MCID:'building-2',MIDR:'map',MPO:'chart-pie',MF:'wallet',
   MGISP:'settings-2',MCOM:'antenna',MT:'route',SG:'landmark',MTur:'plane',MMA:'leaf',MD:'shield',
   'SRI/PR':'handshake',MDS:'utensils',MEC:'graduation-cap',MPI:'trees',MTE:'briefcase-business',
   MDIC:'factory','GSI/PR':'shield-check',MRE:'globe','CC-PR':'flag',MESP:'trophy',MEMP:'store',
@@ -225,6 +225,11 @@ function mostrar(){
     <a href="#sobre">${icon('circle-help')} ${mes<agora.slice(0,7)?'Cobertura parcial · ':''}Como ler os dados</a></div>`+
     (antigos?`<article class="aviso">${icon('clock-3')} Há ${antigos} agendas com dados de mais de 30 minutos atrás. O destaque de atividade está suspenso para essas agendas.</article>`:'')+
     (vazio?`<article class="aviso">${icon('calendar-x-2')} Sem compromissos publicados para este dia. ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas(false)+graficos(eventos):'')
+  if(!stats && dia.value>='2023-01-01'){
+    const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
+    $('painel').insertAdjacentHTML('beforeend',`<a class="presidencia" href="${planalto}/${dia.value}" target="_blank" rel="noopener noreferrer">
+      ${icon('landmark')}<span>Agenda do presidente da República<small>Consultar no Planalto · ${$('data').textContent} · Fora dos totais</small></span>${icon('arrow-up-right')}</a>`)
+  }
   $('sub').textContent=stats?'Horas por autoridade':'Autoridades'
   document.querySelector('.filtros').hidden=false
   filtro.options[1].disabled=!hoje
