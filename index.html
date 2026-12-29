@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103746">
+<title>Agenda do Governo | Agendas públicas dos ministros</title>
+<meta name="description" content="Consulte compromissos públicos de ministros do governo federal, explore o histórico desde 2022 e compare agendas por dia, mês e ano.">
+<meta property="og:site_name" content="Agenda do Governo">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agenda do Governo | Agendas públicas dos ministros">
+<meta property="og:description" content="Acompanhe as agendas do Executivo federal e compare os compromissos publicados por cada gestão.">
+<link rel="canonical" href="https://thiagoguardado.github.io/agendadogoverno/">
+<meta property="og:url" content="https://thiagoguardado.github.io/agendadogoverno/">
+<link rel="icon" href="marca.svg">
+<link rel="stylesheet" href="estilo.css">
+<header><div class="wrap bar">
+<a class="logo" href="#inicio"><img src="marca.svg" alt="" width="43" height="43"><span>Agenda <em>do Governo</em></span></a>
+<nav><a href="#inicio" data-icon="calendar-days">Agendas</a><a href="#estatisticas" data-icon="chart-no-axes-column">Estatísticas</a><a href="#sobre" data-icon="info">Sobre</a></nav>
+<span id="relogio" data-icon="clock-3"><span></span></span>
+</div></header>
+<div class="hero"><div class="wrap">
+<div class="eyebrow" id="contexto"></div>
+<h1 id="titulo">Agendas públicas</h1>
+<div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button></div>
+</div></div>
+<main class="wrap">
+<div id="painel"></div>
+<div class="bar filtros" hidden><h2 id="sub"></h2><div class="fields"><label data-icon="search"><input type="search" placeholder="Buscar nome, órgão ou assunto" aria-label="Buscar" id="busca"></label><label data-icon="list-filter"><select id="filtro" aria-label="Filtrar agendas"><option value="">Todas as agendas</option><option value="agora">Agendado agora</option><option value="com">Com compromissos</option><option value="sem">Sem compromissos publicados</option></select></label></div></div>
+<div id="lista" aria-live="polite">Consultando calendários…</div>
+<label id="arquivo" hidden data-icon="calendar-range">Arquivo mensal<select id="meses" aria-label="Meses disponíveis"></select></label>
+<footer class="bar">
+  <a href="/agendadogoverno/arquivo/">Arquivo histórico</a>
+  <a href="#inicio" class="logo"><img src="marca.svg" alt="" width="28" height="28">Agenda do Governo</a>
+  <div>Um projeto de <a href="https://thiagoguardado.com.br/" aria-label="Portfólio de @thiagoguardado">@thiagoguardado</a> · <a href="https://eagendas.cgu.gov.br/">e-Agendas ↗</a></div>
+  <a class="cafe" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="icons.svg#coffee"/></svg>Me pague um café</a>
+</footer>
+</main>
+<template id="projeto">
+  <div class="sobre">
+      <article>
+        <h2>Dos bots do Twitter ao portal</h2>
+        <p>Em abril de 2021, o Agenda do Governo começou com bots no Twitter. Todos os dias, eles consultavam os sites de alguns ministérios e publicavam os compromissos dos ministros. Como cada pasta organizava a agenda de um jeito, cada site exigia uma forma diferente de coletar os dados.</p>
+        <p>Hoje, o Agenda do Governo reúne em um só lugar os horários divulgados pelas autoridades federais. Você pode acompanhar o que está previsto para agora, consultar dias anteriores e comparar as agendas.</p>
+        <p>O projeto é independente e não tem vínculo com o governo. A fonte é o <a href="https://eagendas.cgu.gov.br/">e-Agendas da Controladoria-Geral da União ↗</a>.</p>
+      </article>
+      <article>
+        <h2>Como ler os dados</h2>
+        <h3>Quem aparece no portal?</h3>
+        <p>Acompanhamos uma seleção de titulares do Executivo federal. O portal consulta diariamente o e-Agendas para identificar os titulares das pastas acompanhadas. Se houver dúvida, mantém o último cadastro confirmado.</p>
+        <h3>Até onde vai o histórico?</h3>
+        <p>A cobertura é parcial a partir de 9 de outubro de 2022. O arquivo mensal reúne os meses já importados. Quando a CGU informa períodos sobrepostos na mesma pasta, o portal considera o novo titular a partir da data de início registrada. Os dias anteriores à cobertura ficam fora dos cálculos.</p>
+        <h3>O que significa “Agendado agora”?</h3>
+        <p>O horário de Brasília está dentro do intervalo publicado. A presença da autoridade não é confirmada. Após 30 minutos sem atualização ou em caso de falha na coleta, o destaque é suspenso.</p>
+        <h3>Como calculamos as horas?</h3>
+        <p>Somamos os horários de cada pessoa sem contar duas vezes os períodos sobrepostos. Registros de viagem, afastamentos e compromissos sem duração definida ficam de fora. Compromissos com duração de 24h ou mais aparecem só na data inicial e ficam fora da soma, pois o intervalo pode incluir pausas ou erros de data. Esse total não mede a jornada de trabalho.</p>
+        <h3>Por que uma agenda pode estar vazia?</h3>
+        <p>Uma autoridade pode publicar compromissos mais tarde. Se a consulta falhar, indicamos o erro e excluímos essa agenda dos totais de compromissos e horas.</p>
+      </article>
+  </div>
+</template>
+<script type="module" src="app.mjs"></script>
+</html>
