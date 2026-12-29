@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#103746">
 <title>Agenda do Governo | Agendas públicas de autoridades federais</title>
@@ -12,6 +13,18 @@
 <meta property="og:description" content="Acompanhe as agendas do Executivo federal e compare os compromissos publicados por cada gestão.">
 <link rel="canonical" href="https://thiagoguardado.github.io/agendadogoverno/">
 <meta property="og:url" content="https://thiagoguardado.github.io/agendadogoverno/">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:image" content="https://thiagoguardado.github.io/agendadogoverno/cartao.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Agenda do Governo com ilustração de Brasília ao pôr do sol">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agenda do Governo | Agendas públicas de autoridades federais">
+<meta name="twitter:description" content="Consulte compromissos públicos de ministros e da presidência do Banco Central, explore o histórico desde 2022 e compare agendas por dia, mês e ano.">
+<meta name="twitter:image" content="https://thiagoguardado.github.io/agendadogoverno/cartao.jpg">
+<meta name="twitter:image:alt" content="Agenda do Governo com ilustração de Brasília ao pôr do sol">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Agenda do Governo", "url": "https://thiagoguardado.github.io/agendadogoverno/", "description": "Consulte compromissos públicos de ministros e da presidência do Banco Central, explore o histórico desde 2022 e compare agendas por dia, mês e ano.", "inLanguage": "pt-BR", "image": "https://thiagoguardado.github.io/agendadogoverno/cartao.jpg"}</script>
 <link rel="icon" href="marca.svg">
 <link rel="stylesheet" href="estilo.css">
 <header><div class="wrap bar">
@@ -20,14 +33,16 @@
 <span id="relogio" data-icon="clock-3"><span></span></span>
 </div></header>
 <div class="hero"><div class="wrap">
-<div class="eyebrow" id="contexto"></div>
+<div class="barra-titulo"><div class="eyebrow" id="contexto">Executivo federal</div></div>
 <h1 id="titulo">Agendas públicas</h1>
 <div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button></div>
 </div></div>
 <main class="wrap">
 <div id="painel"></div>
 <div class="bar filtros" hidden><h2 id="sub"></h2><div class="fields"><label data-icon="search"><input type="search" placeholder="Buscar nome, órgão ou assunto" aria-label="Buscar" id="busca"></label><label data-icon="list-filter"><select id="filtro" aria-label="Filtrar agendas"><option value="">Todas as agendas</option><option value="agora">Agendado agora</option><option value="com">Com compromissos</option><option value="sem">Sem compromissos publicados</option></select></label></div></div>
-<div id="lista" aria-live="polite">Consultando calendários…</div>
+<div id="lista" aria-live="polite"><article class="introducao"><h2>Agendas do Executivo federal</h2>
+<p>Consulte os compromissos públicos de ministros e do presidente do Banco Central. O arquivo reúne dados do e-Agendas desde outubro de 2022, com cobertura parcial.</p>
+<a href="/agendadogoverno/arquivo/">Consultar o arquivo por ano, órgão ou autoridade →</a></article></div>
 <label id="arquivo" hidden data-icon="calendar-range">Arquivo mensal<select id="meses" aria-label="Meses disponíveis"></select></label>
 <footer class="bar">
   <a href="/agendadogoverno/arquivo/">Arquivo histórico</a>
@@ -61,5 +76,7 @@
       </article>
   </div>
 </template>
+<noscript><style>.datas,nav,#arquivo,#relogio{display:none}</style></noscript>
+<script type="module" src="compartilhar.mjs"></script>
 <script type="module" src="app.mjs"></script>
 </html>

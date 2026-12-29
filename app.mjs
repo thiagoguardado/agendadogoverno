@@ -118,7 +118,7 @@ async function compararAno(ano){
   const token=++pedidoAno
   $('painel').innerHTML=abas(false,true)
   if(ano!==anoCarregado){
-    $('lista').textContent='Carregando o ano…'
+    $('lista').innerHTML='<article class="aguarde">Carregando o ano…</article>'
     try {
       const resposta=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache'})
       if(!resposta.ok) throw Error()
@@ -249,7 +249,7 @@ async function carregar(){
   if(location.hash==='#anual') return mostrar()
   if(mes!==alvo) {
     $('painel').innerHTML=''
-    $('lista').textContent='Consultando calendários…'
+    $('lista').innerHTML='<article class="aguarde">Consultando calendários…</article>'
     document.querySelector('.filtros').hidden=true
   }
   try{

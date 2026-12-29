@@ -226,3 +226,15 @@ footer a{font-weight:600}
 .acervo li p{font-size:14px;margin:4px 0 0}
 .periodos{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
 .periodos a{padding:9px 15px;background:#e5f5f0;border-radius:10px}
+.barra-titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.compartilhar{background:#103746ed;border:1px solid #ffffff65;color:white;border-radius:20px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:8px 14px}
+.compartilhar .icon{width:16px;height:16px}
+.compartilhar:hover{background:var(--green)}
+@media(max-width:480px){
+.barra-titulo .eyebrow,.barra-titulo .eyebrow a{font-size:10px;letter-spacing:1px}
+.barra-titulo .eyebrow:before{width:14px;margin-right:6px}
+.compartilhar{padding:7px 10px;font-size:12px;gap:5px}
+}
+#lista:has(.introducao,.aguarde){display:contents}
+@media(scripting:enabled){.aguarde,.introducao{margin-bottom:75svh}}
+.aguarde{color:var(--muted);font-weight:600}
