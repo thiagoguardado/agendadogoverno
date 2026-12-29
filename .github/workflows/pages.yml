@@ -1,0 +1,47 @@
+name: Atualizar Agenda do Governo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '19 10 * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency: atualizar-portal
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: publicado
+      - name: Conferir a versão pública
+        run: |
+          curl -fsS --retry 3 --max-time 45 https://agenda-do-governo.thiagoguardado.workers.dev/pages.zip -o pages.zip
+          unzip -q pages.zip -d site
+          test -s site/arquivo/index.html
+          test -s site/app.mjs
+          grep -q 'https://thiagoguardado.github.io/agendadogoverno/' site/index.html
+          rsync -a --delete --exclude='.git' --exclude='README.md' site/ publicado/
+      - name: Sincronizar a branch de publicação
+        working-directory: publicado
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Atualiza portal e arquivo histórico'
+            git push origin HEAD:gh-pages
+          fi
+      - name: Publicar se o Pages estiver desatualizado
+        working-directory: publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          if [ "$(gh api "$endpoint/latest" --jq '.commit + ":" + .status')" != "$(git rev-parse HEAD):built" ] || [ "$GITHUB_EVENT_NAME" = push ]; then
+            gh api -X POST "$endpoint"
+          fi
