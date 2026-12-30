@@ -65,16 +65,22 @@ function intervalo(e){
   return inicio+' – '+(mesmoDia?'':dataCurta(e.fim)+' · ')+e.fim.slice(11,16)
 }
 
-function registro(m,titulos){
+function registro(m,titulos,pessoa){
   const [nome,cor]=acoes[m.acao]
   const horario=m.campos.includes('horário')
     ? '<del>'+esc(intervalo(m.antes))+'</del> → '+esc(intervalo(m.depois))
     : esc(intervalo(m.depois||m.antes))
   const titulo=titulos.get(m.evento)||'Compromisso nº '+m.evento.slice(12)
-  return `<li><time datetime="${esc(m.observado)}">${esc(detectado(m.observado))}</time>
+  const id=/^compromisso-([1-9]\d{0,9})$/.exec(m.evento)?.[1]
+  const consulta=id && titulos.has(m.evento) && m.acao!=='ausencia'?`<details class="datas-cgu" data-origem="${pessoa}/${id}">
+    <summary>Datas na CGU</summary>
+    <div class="conteudo-ficha" role="status"></div>
+    <a href="https://eagendas.cgu.gov.br/agenda/${pessoa}/compromisso/${id}" target="_blank" rel="noopener noreferrer">Ver ficha atual na CGU ↗</a>
+  </details>`:''
+  return `<li><time datetime="${esc(m.observado)}">Detectado em <br>${esc(detectado(m.observado))}</time>
     <div class="evento"><div>${tag(nome,cor)}<small>${esc(m.campos.join(' e '))}</small>
     <h3>${esc(titulo)}</h3><p>${horario}</p>
-    ${m.acao==='ausencia'?'<p>Deixou de aparecer nessa consulta. Pode voltar à agenda.</p>':''}</div></div></li>`
+    ${m.acao==='ausencia'?'<p>Deixou de aparecer nessa consulta. Pode voltar à agenda.</p>':''}${consulta}</div></div></li>`
 }
 
 let painelHistorico
@@ -92,7 +98,7 @@ function historico(p){
   el.setAttribute('aria-label','Histórico de alterações')
   const mesNome=new Date(periodo+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
   el.innerHTML=`<div class="bar"><h2>Histórico de alterações</h2><strong>${mesNome}</strong></div>
-    <p>Detecções do portal em horário de Brasília. A publicação pode ter ocorrido antes.
+    <p>O portal registra as detecções no horário de Brasília. As datas da CGU se referem à ficha atual.
     Ausência não confirma cancelamento. <a href="#sobre">Como ler</a></p>
     <div class="consultando" role="status">Consultando alterações…</div>`
   $('lista').append(el)
@@ -127,7 +133,8 @@ function historico(p){
         return tag(n+' '+texto,acoes[acao][1])
       })
       el.querySelector('.contagens').innerHTML=itens.length?contagens.join(''):'Nenhuma mudança detectada para esta data.'
-      el.querySelector('ol').innerHTML=itens.slice(0,painel.limite).map(m=>registro(m,titulos)).join('')
+      el.querySelector('ol').innerHTML=itens.slice(0,painel.limite).map(m=>registro(m,titulos,p.id)).join('')
+      for(const card of el.querySelectorAll('.datas-cgu')) ligarFicha(card,card.dataset.origem,datasHistorico)
       mais.hidden=itens.length<=painel.limite
       csv.disabled=!itens.length
       csv.onclick=()=>{
@@ -169,15 +176,26 @@ function conteudoFicha(f){
     <p>${esc(p.grupo)}${p.cargo?' · '+esc(p.cargo):''}</p>
     ${p.representando?'<p>Representa '+esc(p.representando)+'</p>':''}</div>`)
   const demais=lista.length>3?`<details class="demais"><summary><span>Ver mais ${lista.length-3}</span><span>Mostrar menos</span></summary>${lista.slice(3).join('')}</details>`:''
-  const datas=[f.publicado&&'Publicado em '+f.publicado,
-    f.atualizado&&f.atualizado!==f.publicado&&'Atualizado em '+f.atualizado].filter(Boolean)
   return linha(icon('map')+' Local',f.local)+linha('Pauta',f.pauta)+linha('Objetivos',f.objetivos.join(' · '))+
     (lista.length?bloco(icon('users-round')+' Participantes informados ('+lista.length+')',lista.slice(0,3).join('')+demais):'')+
-    (datas.length?'<p class="carimbo">'+datas.map(esc).join('<br>')+'</p>':'') ||
+    datasOficiais(f) ||
     '<p>Sem informações adicionais na ficha pública.</p>'
 }
 
-function ligarFicha(el){
+function datasOficiais(f){
+  const datas=[f.publicado && 'Publicação na CGU em '+f.publicado,
+    f.atualizado && f.atualizado!==f.publicado && 'Última atualização na CGU em '+f.atualizado].filter(Boolean)
+  return datas.length?'<p class="carimbo">'+datas.map(esc).join('<br>')+'</p>':''
+}
+
+function datasHistorico(f){
+  const datas=datasOficiais(f)
+  if(!datas) return '<p>A ficha atual não informa datas válidas.</p>'
+  return datas+(f.atualizado && f.atualizado!==f.publicado?
+    '<p>A última atualização pode corresponder a outra mudança.</p>':'')
+}
+
+function ligarFicha(el,chave=el.dataset.ficha,renderizar=conteudoFicha){
   const alvo=el.querySelector('.conteudo-ficha')
   let carregando=false,validade=0
   async function carregar(){
@@ -187,9 +205,9 @@ function ligarFicha(el){
     alvo.textContent='Consultando o e-Agendas…'
     const altura=alvo.offsetHeight
     try{
-      const r=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/compromissos/'+el.dataset.ficha+'.json',{signal:AbortSignal.timeout(12000)})
+      const r=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/compromissos/'+chave+'.json',{signal:AbortSignal.timeout(12000)})
       if(!r.ok) throw Error()
-      alvo.innerHTML=conteudoFicha(await r.json())
+      alvo.innerHTML=renderizar(await r.json())
       validade=Date.now()+600000
     }catch{
       alvo.innerHTML='<p>Não foi possível carregar os detalhes. <button type="button">Tentar novamente</button></p>'

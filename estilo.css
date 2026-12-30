@@ -311,3 +311,8 @@ footer a{font-weight:600}
     details[open]>:not(summary){animation:surgir .2s ease-out}
   }
 }
+.datas-cgu{margin-top:10px;font-size:14px;color:var(--muted)}
+.datas-cgu summary{cursor:pointer;color:var(--green);font-weight:700;width:fit-content;padding:5px 0}
+.datas-cgu .carimbo{border:0;padding:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.datas-cgu a{display:inline-block;margin-top:8px}
+@media(max-width:600px){.mudancas time br{display:none}}
