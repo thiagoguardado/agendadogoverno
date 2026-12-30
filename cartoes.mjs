@@ -113,8 +113,8 @@ function desenhar({p,data,periodo,dias,total,minutos,eventos,hora,destaque,story
     })
   }
   c.translate(0,extra)
-  texto('Busque por',60,1144,33,menta,650)
-  texto('Agenda do Governo',60,1215,56,'white',800,'Jakarta')
+  texto('Confira outras agendas em',60,1144,33,menta,650)
+  texto('abre.ai/agendagov',60,1215,56,'white',800,'Jakarta')
   caixa(60,1250,960,2,'#335967')
   texto('Fonte: e-Agendas • CGU',60,1294,26,'#c0dbde',550)
   texto('Horas agendadas não medem jornada de trabalho.',60,1332,24,'#c0dbde',500)
