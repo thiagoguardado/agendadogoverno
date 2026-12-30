@@ -238,3 +238,21 @@ footer a{font-weight:600}
 #lista:has(.introducao,.aguarde){display:contents}
 @media(scripting:enabled){.aguarde,.introducao{margin-bottom:75svh}}
 .aguarde{color:var(--muted);font-weight:600}
+
+.mudancas{margin-top:30px;padding-top:26px}
+.mudancas .bar{flex-wrap:wrap;gap:8px}
+.mudancas strong,.mudancas a{color:var(--green);font-size:14px;font-weight:700}
+.mudancas>p,.mudancas [role=status],.mudancas .contagens,.mudancas label{font-size:14px;color:var(--muted)}
+.mudancas>p{margin:10px 0 4px}
+.mudancas .controles{margin:18px 0 12px}
+.mudancas input{accent-color:var(--green);width:18px;height:18px;margin:0}
+.mudancas button{background:white;color:var(--green);border:1px solid var(--border);border-radius:12px;padding:10px 16px;font:700 14px DM}
+.mudancas button:hover{border-color:var(--green)}
+.mudancas button:disabled{opacity:.55;cursor:default}
+.mudancas .contagens{display:flex;flex-wrap:wrap;gap:6px}
+.mudancas .evento{min-width:0}
+.mudancas .evento>div{min-width:0}
+.mudancas small{margin-left:10px;color:var(--muted)}
+.mudancas .evento p{margin:5px 0 0;font-size:14px}
+.mudancas del{color:var(--muted)}
+.mudancas .mais{margin:auto}

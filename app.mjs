@@ -1,4 +1,4 @@
-import {brasilia,resumo,duracaoExtensa,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
+import {csvMudancas,brasilia,resumo,duracaoExtensa,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -53,6 +53,102 @@ function destaque(p,hoje) {
   return tag(status,!hoje&&proximo?'publicada':'')+
     (proximo?`<p>${hoje?'Próximo às ':''}${hora(proximo)} · ${assunto(proximo)}</p>`:
       extra?`<p>${assunto(extra)}</p>`:hoje?`<p>${p.compromissos.length?'Sem próximos compromissos':'Sem compromissos publicados'}</p>`:'')
+}
+
+const acoes={inclusao:['Inclusão','publicada'],alteracao:['Alteração','alerta'],ausencia:['Ausência','erro']}
+const detectado=s=>dataCurta(s)+' · '+s.slice(11,16)
+function intervalo(e){
+  if(e.diaInteiro) return dataCurta(e.inicio)+' · Dia inteiro'
+  const inicio=dataCurta(e.inicio)+' · '+e.inicio.slice(11,16)
+  if(!e.fim) return inicio
+  const mesmoDia=e.fim.slice(0,10)===e.inicio.slice(0,10)
+  return inicio+' – '+(mesmoDia?'':dataCurta(e.fim)+' · ')+e.fim.slice(11,16)
+}
+
+function registro(m,titulos){
+  const [nome,cor]=acoes[m.acao]
+  const horario=m.campos.includes('horário')
+    ? '<del>'+esc(intervalo(m.antes))+'</del> → '+esc(intervalo(m.depois))
+    : esc(intervalo(m.depois||m.antes))
+  const titulo=titulos.get(m.evento)||'Compromisso nº '+m.evento.slice(12)
+  return `<li><time datetime="${esc(m.observado)}">${esc(detectado(m.observado))}</time>
+    <div class="evento"><div>${tag(nome,cor)}<small>${esc(m.campos.join(' e '))}</small>
+    <h3>${esc(titulo)}</h3><p>${horario}</p>
+    ${m.acao==='ausencia'?'<p>Deixou de aparecer nessa consulta. Pode voltar à agenda.</p>':''}</div></div></li>`
+}
+
+let painelHistorico
+function historico(p){
+  const data=dia.value, periodo=data.slice(0,7), chave=p.id+'-'+data
+  const titulos=new Map(dados[p.id].eventos.map(e=>[e.id,e.titulo]))
+  // Manter filtro, expansão durante a atualização automática da agenda.
+  if(painelHistorico?.chave===chave && Date.now()-painelHistorico.criado<300000 &&
+      painelHistorico.coleta===p.coleta && painelHistorico.erro===p.erro){
+    $('lista').append(painelHistorico.el)
+    return
+  }
+  const el=document.createElement('section')
+  el.className='mudancas'
+  el.setAttribute('aria-label','Histórico de alterações')
+  const mesNome=new Date(periodo+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
+  el.innerHTML=`<div class="bar"><h2>Histórico de alterações</h2><strong>${mesNome}</strong></div>
+    <p>Detecções do portal em horário de Brasília. A publicação pode ter ocorrido antes.
+    Ausência não confirma cancelamento. <a href="#sobre">Como ler</a></p>
+    <div role="status">Consultando alterações…</div>`
+  $('lista').append(el)
+  const estado=el.querySelector('[role=status]')
+  const anterior=painelHistorico?.chave===chave?painelHistorico:null
+  const painel={el,chave,criado:Date.now(),coleta:p.coleta,erro:p.erro,
+    filtrar:anterior?.filtrar??false,limite:anterior?.limite??6}
+  painelHistorico=painel
+  fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json').then(async r=>{
+    if(!r.ok) throw Error()
+    const h=await r.json()
+    if(h.id!==p.id||h.mes!==periodo||!Array.isArray(h.itens)) throw Error()
+    if(!h.ultimaColeta&&!h.itens.length){
+      estado.textContent=h.falha?'Falha na coleta. Sem histórico disponível.':'Sem monitoramento registrado para este mês. O arquivo mensal não permite reconstruir alterações.'
+      return
+    }
+    estado.textContent=(h.ultimaColeta?'Última coleta válida em '+detectado(h.ultimaColeta)+'. ':'')+
+      (h.falha?'Falha na consulta mais recente. ':'')+(h.parcial?'Histórico parcial. Exibimos até 500 mudanças recentes. ':'')+
+      (!h.itens.length?'Nenhuma mudança de compromisso detectada nas consultas disponíveis.':'')
+    if(!h.itens.length) return
+    el.insertAdjacentHTML('beforeend',`<div class="bar controles">
+      <label><input type="checkbox"> Só compromissos de ${dataCurta(data)}</label>
+      <button type="button" class="csv">Baixar CSV</button></div>
+      <div class="contagens" aria-live="polite"></div><ol></ol><button type="button" class="mais">Mostrar mais</button>`)
+    const filtro=el.querySelector('input'), mais=el.querySelector('.mais'), csv=el.querySelector('.csv')
+    filtro.checked=painel.filtrar
+    function exibir(){
+      const itens=h.itens.filter(m=>!painel.filtrar||[m.antes,m.depois].some(e=>e?.inicio.startsWith(data)))
+      const contagens=['inclusao','alteracao','ausencia'].map((acao,i)=>{
+        const n=itens.filter(m=>m.acao===acao).length
+        const texto=n===1?acoes[acao][0].toLowerCase():['inclusões','alterações','ausências'][i]
+        return tag(n+' '+texto,acoes[acao][1])
+      })
+      el.querySelector('.contagens').innerHTML=itens.length?contagens.join(''):'Nenhuma mudança detectada para esta data.'
+      el.querySelector('ol').innerHTML=itens.slice(0,painel.limite).map(m=>registro(m,titulos)).join('')
+      mais.hidden=itens.length<=painel.limite
+      csv.disabled=!itens.length
+      csv.onclick=()=>{
+        const link=document.createElement('a')
+        link.href=URL.createObjectURL(new Blob([csvMudancas(p.id,itens)],{type:'text/csv;charset=utf-8'}))
+        link.download='alteracoes-'+p.id+'-'+(painel.filtrar?data:periodo)+'.csv'
+        link.click()
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+      }
+    }
+    filtro.onchange=()=>{painel.filtrar=filtro.checked;painel.limite=6;exibir()}
+    mais.onclick=()=>{painel.limite+=12;exibir()}
+    exibir()
+  }).catch(()=>{
+    painel.criado=0
+    estado.textContent='Histórico indisponível no momento. '
+    const tentar=document.createElement('button')
+    tentar.textContent='Tentar novamente'
+    tentar.onclick=()=>{el.remove();historico(p)}
+    estado.append(tentar)
+  })
 }
 
 function perfil(p,hoje) {
@@ -210,6 +306,7 @@ function mostrar(){
     const p=todos.find(p=>p.id===Number(rota))
     if(p) $('titulo').textContent=p.nome
     lista.innerHTML=perfil(p,hoje)
+    if(p) historico(p)
     return
   }
   const eventos=validos.flatMap(p=>p.compromissos)

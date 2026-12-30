@@ -64,3 +64,16 @@ export function diaDoPerfil(p,dia) {
     e.inicio.startsWith(mes) && emExercicio(p,e.inicio.slice(0,10)))
   return evento?.inicio.slice(0,10) || [p.inicio,mes+'-01','2022-10-09'].sort().at(-1)
 }
+
+export function csvMudancas(id,itens){
+  const colunas=['autoridade_id','evento','observado_brasilia','acao','campos',
+    'inicio_anterior','fim_anterior','dia_inteiro_anterior','inicio_atual','fim_atual','dia_inteiro_atual']
+  const periodo=e=>e?[e.inicio,e.fim,e.diaInteiro]:['','','']
+  const linhas=itens.map(m=>[id,m.evento,m.observado,m.acao,m.campos.join(', '),
+    ...periodo(m.antes),...periodo(m.depois)])
+  const celula=valor=>{
+    const texto=String(valor??'').replace(/^([\s]*[=+@-])/,"'$1")
+    return '"'+texto.replaceAll('"','""')+'"'
+  }
+  return '\uFEFF'+[colunas,...linhas].map(r=>r.map(celula).join(';')).join('\r\n')
+}
