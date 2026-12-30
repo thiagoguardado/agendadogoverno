@@ -227,8 +227,8 @@ function mostrar(){
     (vazio?`<article class="aviso">${icon('calendar-x-2')} Sem compromissos publicados para este dia. ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas(false)+graficos(eventos):'')
   if(!stats && dia.value>='2023-01-01'){
     const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
-    $('painel').insertAdjacentHTML('beforeend',`<a class="presidencia" href="${planalto}/${dia.value}" target="_blank" rel="noopener noreferrer">
-      ${icon('landmark')}<span>Agenda do presidente da República<small>Consultar no Planalto · ${$('data').textContent} · Fora dos totais</small></span>${icon('arrow-up-right')}</a>`)
+    $('painel').insertAdjacentHTML('beforeend',`<a class="presidencia" href="${planalto}" target="_blank" rel="noopener noreferrer">
+      ${icon('landmark')}<span>Agenda do presidente da República<small>Escolha a data no Planalto · Fora dos totais</small></span>${icon('arrow-up-right')}</a>`)
   }
   $('sub').textContent=stats?'Horas por autoridade':'Autoridades'
   document.querySelector('.filtros').hidden=false
