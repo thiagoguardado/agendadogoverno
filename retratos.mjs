@@ -1,3 +1,4 @@
+import {simbolo} from './orgaos.mjs'
 // Retratos B — desenhos originais em formas planas. Guia e catálogo em docs/RETRATOS.md.
 const tintas={azul:'#093e48',preto:'#132e38',cafe:'#563735',castanho:'#804434',mel:'#c07b47',
   grafite:'#425768',sal:'#788c9c',prata:'#b8cad2',neve:'#e8eef1',ouro:'#ffbf25',verde:'#006052',tartaruga:'#8c4b27'}
@@ -32,7 +33,7 @@ const cabelos={
   ralo:'M27 71Q14 37 37 26Q60 12 83 28Q102 35 93 70Q88 61 86 49Q81 26 60 28Q33 28 32 59Z',
   rente:'M28 68Q16 18 60 19Q102 19 92 66L84 38Q60 28 36 38Z',
   crespo:'M28 70Q17 57 23 45Q17 34 30 30Q26 19 41 19Q51 7 62 17Q77 7 84 22Q99 21 96 35Q107 45 92 70L86 44Q79 47 72 39Q62 46 55 37Q46 44 39 39Q29 42 28 70Z',
-  calvo:'M26 73Q15 50 34 36L31 71ZM94 73Q105 50 86 36L89 71Z',
+  calvo:'M26 73Q15 50 35 35L34 71ZM94 73Q105 50 85 35L86 71Z',
   careca:'',
   partido:'M28 74Q13 16 57 17Q101 12 92 72Q78 64 62 32Q53 53 28 60Z',
   franja:'M27 70Q15 15 64 15Q99 16 92 69L82 40Q71 56 32 53Z',
@@ -40,9 +41,9 @@ const cabelos={
   livre:'M27 68Q16 49 32 30Q77 3 92 43L91 67Q84 36 61 36Q35 35 27 68Z'
 }
 const pelos={
-  barba:'M28 65Q35 92 46 82Q60 75 74 82Q86 91 92 65L93 87Q90 110 60 111Q34 110 27 87Z',
-  curta:'M28 70Q35 99 60 96Q87 99 92 70Q94 105 62 108Q28 108 28 70Z',
-  bigode:'M39 88Q44 77 60 81Q77 77 81 88Q69 89 60 85Q51 89 39 88Z',
+  barba:'M16 56L31 63Q36 94 47 84Q60 77 73 84Q84 94 89 63L104 56V114H16Z',
+  curta:'M16 64L28 68Q34 99 60 98Q86 99 92 68L104 64V114H16Z',
+  bigode:'M40 86Q46 76 60 79Q74 76 80 86Q68 87 60 84Q52 87 40 86Z',
   cavanhaque:'M40 89Q46 76 60 81Q74 76 80 89L74 105Q60 113 46 105Z'
 }
 const oculos={
@@ -145,7 +146,19 @@ const pessoas={
 }
 const mesmos={15018:40732,16683:48778,14617:37743,17320:28006}
 
-export function retrato(id){
+let sequencia=0
+export function avatar(id,sigla){
+  const rosto=retrato(id,'face-'+(++sequencia))
+  const cor=['#d9f6ec','#e4efff','#fff1ca','#eae7ff','#dff3f7'][Number(id)%5]||'#d9f6ec'
+  const fundo=bola(60,60,60,cor)
+  const marca=simbolo(sigla)
+  const arte=rosto
+    ? rosto+bola(107,107,24,'white')+'<circle cx="107" cy="107" r="23" fill="none" stroke="#103746" stroke-opacity=".14" stroke-width="2"/><g transform="translate(90 90) scale(1.42)">'+marca+'</g>'
+    : '<g transform="translate(24 24) scale(3)">'+marca+'</g>'
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">${fundo}${arte}</svg>`
+}
+
+export function retrato(id,recorte){
   const receita=pessoas[mesmos[id]??id]
   if(!Array.isArray(receita))return ''
   const [tom,forma,cabelo,cor,graus,extras='']=receita
@@ -156,6 +169,8 @@ export function retrato(id){
   const fundo=escolha(fundos), barba=escolha(pelos), lente=escolha(oculos)
   let svg=''
   if(fundo)svg+=path(fundos[fundo],fio)
+  if(!fundo && cabelo!=='careca' && cabelo!=='calvo')
+    svg+=path('M32 57Q18 21 59 22Q102 22 88 57L82 48H38Z',fio)
   if(tem('coque'))svg+=bola(50,22,20,fio)
   svg+=path(rostos[forma],pele)
   if(cabelos[cabelo])svg+=path(cabelos[cabelo],fio)
@@ -167,13 +182,17 @@ export function retrato(id){
     if(tem('argola'))svg+=`<circle cx="${x}" cy="85" r="9" fill="none" stroke="${ouro}" stroke-width="5"/>`
   }
   const ceja=escolha(sobrancelhas)
-  if(ceja)svg+=risco(sobrancelhas[ceja],fio===tintas.neve?tintas.sal:fio,4.8)
+  if(ceja)svg+='<g transform="translate(8 0) scale(.87 1)">'+risco(sobrancelhas[ceja],fio===tintas.neve?tintas.sal:fio,4.8)+'</g>'
   const barbaCor=tintas[escolha(tintas)]||fio
-  if(barba)svg+=path(pelos[barba],barbaCor)
+  if(barba){
+    const ref=recorte||'face-'+Number(mesmos[id]??id)
+    svg+=`<defs><clipPath id="${ref}">${path(rostos[forma],'white')}</clipPath></defs><g clip-path="url(#${ref})">${path(pelos[barba],barbaCor)}</g>`
+  }
   svg+=bola(43,70,2.95,tinta)+bola(77,70,2.95,tinta)
-  if(lente)svg+=risco(oculos[lente],tem('verde')?tintas.verde:tem('tartaruga')?tintas.tartaruga:tinta,lente==='fino'?2.2:3.6)
+  if(lente)svg+='<g transform="translate(0 -2)">'+risco(oculos[lente],tem('verde')?tintas.verde:tem('tartaruga')?tintas.tartaruga:tinta,lente==='fino'?2.2:3.6)+'</g>'
   const claro=['barba','cavanhaque'].includes(barba) && !['prata','neve'].includes(escolha(tintas))
   svg+=risco(bocas[escolha(bocas)||'sorriso'],claro?'#ffdfc7':tinta,3.4)
-  const escala=tem('afro')?0.89:tem('cachos')||tem('coque')?0.87:1
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 60) scale(${escala}) rotate(${graus}) translate(-60 -60)">${svg}</g></svg>`
+  const escala=tem('afro')?0.89:tem('cachos')||tem('coque')?0.87:tem('argola')?0.92:1
+  const grupo=`<g transform="translate(60 60) scale(${escala}) rotate(${graus}) translate(-60 -60)">${svg}</g>`
+  return recorte?grupo:`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">${grupo}</svg>`
 }

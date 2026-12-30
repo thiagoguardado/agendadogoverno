@@ -1,4 +1,4 @@
-import {retrato} from './retratos.mjs'
+import {avatar} from './retratos.mjs'
 export function destino(base, atual, dia) {
   const url = new URL(base)
   if (!dia) return url.href
@@ -44,8 +44,9 @@ if (typeof document !== 'undefined') instalar(document.querySelector('.barra-tit
 // O arquivo continua navegável em HTML quando JavaScript está desativado.
 if(typeof document!=='undefined' && document.querySelector('.acervo')){
   const inserir=(el,id)=>{
-    const svg=retrato(id)
-    if(svg)el.insertAdjacentHTML('afterbegin',`<span class="avatar c${id%5}">${svg}</span>`)
+    if(!el)return
+    const svg=avatar(id,el.dataset.sigla)
+    el.insertAdjacentHTML('afterbegin',`<span class="avatar">${svg}</span>`)
   }
   const pessoa=location.pathname.match(/\/arquivo\/titular\/(\d+)\//)
   if(pessoa) inserir(document.querySelector('.acervo article'),pessoa[1])

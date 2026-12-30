@@ -1,4 +1,4 @@
-import {retrato} from './retratos.mjs'
+import {avatar} from './retratos.mjs'
 import {brasilia,emExercicio,resumo,duracaoExtensa} from './agenda.mjs'
 
 const dataBR=s=>s.split('-').reverse().join('/')
@@ -110,9 +110,7 @@ function desenhar({p,data,periodo,dias,total,minutos,eventos,hora,destaque,story
     }
     linhas(s,60,y,largura,tam,max,cor,peso,fonte)
   }
-  const cores=['#bff2df','#d5e9ff','#ffdf88','#e4dcff','#c2eef0']
-  caixa(728,133,292,292,cores[p.id%5],146)
-  if(rosto)c.drawImage(rosto,736,141,276,276)
+  if(rosto)c.drawImage(rosto,724,123,314,314)
   else{
     c.textAlign='center'
     texto(p.sigla,874,299,54,azul,800,'Jakarta',240)
@@ -199,9 +197,9 @@ export function abrir(p,data,consultar,hora,semanal){
   document.body.append(dialog)
   dialog.showModal()
   let pedido=0, arquivo, periodoAnterior
-  const svg=retrato(p.id)
+  const svg=avatar(p.id,p.sigla)
   const recursos=Promise.all([imagem('marca.svg'),
-    svg?imagem('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)).catch(()=>null):null,
+    imagem('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)).catch(()=>null),
     document.fonts.load('800 54px Jakarta'),document.fonts.load('700 35px DM')])
   function limpar(){
     if(arquivo) URL.revokeObjectURL(arquivo)

@@ -1,4 +1,4 @@
-import {retrato} from './retratos.mjs'
+import {avatar} from './retratos.mjs'
 import {csvMudancas,brasilia,resumo,duracaoExtensa,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
@@ -28,19 +28,7 @@ if(automatico) dia.value=brasilia().slice(0,10)
 
 const icon = id => `<svg class="icon" aria-hidden="true"><use href="icons.svg#${id}"/></svg>`
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
-const areas = {
-  BCB:'landmark',MS:'heart-pulse',MME:'zap',MAPA:'wheat',MCID:'building-2',MIDR:'map',MPO:'chart-pie',MF:'wallet',
-  MGISP:'settings-2',MCOM:'antenna',MT:'route',SG:'landmark',MTur:'plane',MMA:'leaf',MD:'shield',
-  'SRI/PR':'handshake',MDS:'utensils',MEC:'graduation-cap',MPI:'trees',MTE:'briefcase-business',
-  MDIC:'factory','GSI/PR':'shield-check',MRE:'globe','CC-PR':'flag',MESP:'trophy',MEMP:'store',
-  MIR:'scale',MPA:'fish',SECOM:'megaphone',MPOR:'ship',CGU:'clipboard-check',MJSP:'gavel',
-  MPS:'umbrella',MDA:'sprout',MCTI:'flask-conical',MMULHERES:'venus',MinC:'palette',MDHC:'hand-heart'
-}
-function selo(p){
-  const desenho=retrato(p.id)
-  if(desenho)return `<span class="avatar c${p.id%5}">${desenho}</span>`
-  return `<span class="selo c${p.id%5}">${icon(areas[p.sigla]||'landmark')}</span>`
-}
+const selo=p=>`<span class="avatar">${avatar(p.id,p.sigla)}</span>`
 const tag = (s,c='') => `<span class="tag ${c}">${s}</span>`
 const tipos = {reuniao:'Reunião',audiencia:'Audiência','evento-publico':'Evento','audiencia-publica':'Audiência pública',afastamento:'Afastamento',viagem:'Viagem','viagem-scdp':'Viagem'}
 const tipo = e => tipos[e.tipo]||'Outro'
