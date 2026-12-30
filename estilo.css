@@ -348,3 +348,15 @@ body:has(.cartoes[open]){overflow:hidden}
 .cartoes .dias a{font-size:12px;padding:7px 5px}
 .cartoes [role=status]:empty{margin:0}
 @media(min-width:800px) and (min-height:720px){.cartoes img{max-height:56dvh}}
+
+.avatar{display:inline-grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%}
+.avatar svg{display:block;width:97%;height:97%}
+.perfil .avatar{width:100px;height:100px}
+.acervo .avatar{float:left;margin:0 14px 0 0}
+.acervo article,.acervo li{display:flow-root}
+.acervo article>.avatar{width:84px;height:84px;margin-bottom:14px}
+@media(max-width:600px){
+  .avatar{width:46px;height:46px}
+  .perfil .avatar{width:74px;height:74px}
+  .perfil .person h2{font-size:19px}
+}

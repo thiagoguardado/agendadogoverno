@@ -1,3 +1,4 @@
+import {retrato} from './retratos.mjs'
 export function destino(base, atual, dia) {
   const url = new URL(base)
   if (!dia) return url.href
@@ -39,3 +40,17 @@ function instalar(barra) {
   }
 }
 if (typeof document !== 'undefined') instalar(document.querySelector('.barra-titulo'))
+
+// O arquivo continua navegável em HTML quando JavaScript está desativado.
+if(typeof document!=='undefined' && document.querySelector('.acervo')){
+  const inserir=(el,id)=>{
+    const svg=retrato(id)
+    if(svg)el.insertAdjacentHTML('afterbegin',`<span class="avatar c${id%5}">${svg}</span>`)
+  }
+  const pessoa=location.pathname.match(/\/arquivo\/titular\/(\d+)\//)
+  if(pessoa) inserir(document.querySelector('.acervo article'),pessoa[1])
+  for(const a of document.querySelectorAll('.acervo li a[href*="/arquivo/titular/"]')){
+    const id=a.pathname.match(/\/titular\/(\d+)\//)?.[1]
+    if(id) inserir(a.parentElement,id)
+  }
+}

@@ -1,3 +1,4 @@
+import {retrato} from './retratos.mjs'
 import {csvMudancas,brasilia,resumo,duracaoExtensa,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
@@ -35,7 +36,11 @@ const areas = {
   MIR:'scale',MPA:'fish',SECOM:'megaphone',MPOR:'ship',CGU:'clipboard-check',MJSP:'gavel',
   MPS:'umbrella',MDA:'sprout',MCTI:'flask-conical',MMULHERES:'venus',MinC:'palette',MDHC:'hand-heart'
 }
-const selo = p => `<span class="selo c${p.id%5}">${icon(areas[p.sigla]||'landmark')}</span>`
+function selo(p){
+  const desenho=retrato(p.id)
+  if(desenho)return `<span class="avatar c${p.id%5}">${desenho}</span>`
+  return `<span class="selo c${p.id%5}">${icon(areas[p.sigla]||'landmark')}</span>`
+}
 const tag = (s,c='') => `<span class="tag ${c}">${s}</span>`
 const tipos = {reuniao:'Reunião',audiencia:'Audiência','evento-publico':'Evento','audiencia-publica':'Audiência pública',afastamento:'Afastamento',viagem:'Viagem','viagem-scdp':'Viagem'}
 const tipo = e => tipos[e.tipo]||'Outro'
