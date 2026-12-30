@@ -19,6 +19,7 @@ let dados, mes, pedido=0, automatico=true
 $('dia').addEventListener('click',()=>{
   try { dia.showPicker?.() } catch { /* O navegador pode delegar ao seletor nativo. */ }
 })
+let semanaInicial=new URLSearchParams(location.search).get('semana')==='1' && /^#\d+$/.test(location.hash)
 const dataInicial = new URLSearchParams(location.search).get('data')
 if(dataInicial) dia.value=dataInicial
 automatico=!dia.value
@@ -261,6 +262,7 @@ function perfil(p,hoje) {
     <div class="detalhes"><aside><article><h3>${icon('activity')} Resumo do dia</h3>
     <p>Compromissos <b>${p.compromissos.length}</b></p><p>Horas agendadas <b>${tempo(p.minutos)}</b></p>
     ${hoje||p.erro?'<section>'+destaque(p,hoje)+(atual&&proximo?'<p>Próximo · '+hora(proximo)+'<br>'+assunto(proximo)+'</p>':'')+'</section>':''}
+    ${!p.erro && p.coleta?'<button id="criarCartao" aria-haspopup="dialog">'+icon('calendar-range')+' Criar card para compartilhar</button>':''}
     <div class="nota">Última coleta válida<br>${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Indisponível'}</div>
     </article></aside><div><h2>Linha do tempo</h2><ol>${timeline||'<li class="vazio">'+(p.erro?'Agenda indisponível':'Nenhum compromisso publicado para este dia.')+'</li>'}</ol></div></div>`
 }
@@ -449,6 +451,25 @@ function desenhar(carregando){
     if(p) $('titulo').textContent=p.nome
     montarPerfil(lista,p,hoje)
     if(p) historico(p)
+    const criar=$('criarCartao')
+    if(criar){
+      const data=dia.value, fonte=dados
+      criar.onclick=async()=>{
+        const rotulo=criar.innerHTML
+        criar.disabled=true
+        criar.textContent='Preparando card…'
+        try{
+          const {abrir}=await import('./cartoes.mjs')
+          if(criar.isConnected) abrir(p,data,async alvo=>alvo===data.slice(0,7)?fonte:consultarMes(alvo),hora,semanaInicial)
+          semanaInicial=false
+        }catch{
+          criar.textContent='Tentar criar card novamente'
+          return
+        }finally{criar.disabled=false}
+        criar.innerHTML=rotulo
+      }
+      if(semanaInicial) criar.click()
+    }
     return
   }
   const eventos=validos.flatMap(p=>p.compromissos)
@@ -483,14 +504,17 @@ function desenhar(carregando){
     <div>${stats&&!p.erro?`<div class="track"><div style="width:${100*p.minutos/max}%"></div></div>`:destaque(p,hoje)}</div>
     <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
 }
+async function consultarMes(alvo){
+  const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
+  if(!res.ok) throw Error()
+  return res.json()
+}
 async function carregar(){
   const token=++pedido, alvo=dia.value.slice(0,7)
   if(location.hash==='#anual'||location.hash==='#sobre') return mostrar()
   if(mes!==alvo) mostrar(true)
   try{
-    const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
-    if(!res.ok) throw Error()
-    const json=await res.json()
+    const json=await consultarMes(alvo)
     if(token!==pedido)return
     dados=json;mes=alvo
   }catch{
@@ -500,9 +524,11 @@ async function carregar(){
   mostrar()
 }
 function mudar(valor,auto=false){
+  semanaInicial=false
   automatico=auto
   dia.value=valor
   const url=new URL(location.href)
+  url.searchParams.delete('semana')
   if(auto) url.searchParams.delete('data')
   else url.searchParams.set('data',valor)
   history.replaceState(null,'',url)
@@ -541,6 +567,8 @@ $('meses').onchange=()=>{
 arquivo()
 setInterval(()=>{anoCarregado=null;arquivo()},300000)
 window.onhashchange=()=>{
+  semanaInicial=false
+  document.querySelector('dialog.cartoes')?.close()
   const alvo=location.hash
   const origem=/^#\d+$/.test(alvo) && $('lista').querySelector('.row[href="'+alvo+'"]')
   function navegar(){
