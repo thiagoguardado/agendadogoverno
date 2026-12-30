@@ -94,14 +94,14 @@ function historico(p){
   el.innerHTML=`<div class="bar"><h2>Histórico de alterações</h2><strong>${mesNome}</strong></div>
     <p>Detecções do portal em horário de Brasília. A publicação pode ter ocorrido antes.
     Ausência não confirma cancelamento. <a href="#sobre">Como ler</a></p>
-    <div role="status">Consultando alterações…</div>`
+    <div class="consultando" role="status">Consultando alterações…</div>`
   $('lista').append(el)
   const estado=el.querySelector('[role=status]')
   const anterior=painelHistorico?.chave===chave?painelHistorico:null
   const painel={el,chave,criado:Date.now(),coleta:p.coleta,erro:p.erro,
     filtrar:anterior?.filtrar??false,limite:anterior?.limite??6}
   painelHistorico=painel
-  fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json').then(async r=>{
+  fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json',{signal:AbortSignal.timeout(15000)}).then(async r=>{
     if(!r.ok) throw Error()
     const h=await r.json()
     if(h.id!==p.id||h.mes!==periodo||!Array.isArray(h.itens)) throw Error()
@@ -148,7 +148,7 @@ function historico(p){
     tentar.textContent='Tentar novamente'
     tentar.onclick=()=>{el.remove();historico(p)}
     estado.append(tentar)
-  })
+  }).finally(()=>estado.classList.remove('consultando'))
 }
 
 function legivel(s){
@@ -183,7 +183,9 @@ function ligarFicha(el){
   async function carregar(){
     if(!el.open||carregando||Date.now()<validade) return
     carregando=true
+    alvo.classList.add('consultando')
     alvo.textContent='Consultando o e-Agendas…'
+    const altura=alvo.offsetHeight
     try{
       const r=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/compromissos/'+el.dataset.ficha+'.json',{signal:AbortSignal.timeout(12000)})
       if(!r.ok) throw Error()
@@ -192,7 +194,14 @@ function ligarFicha(el){
     }catch{
       alvo.innerHTML='<p>Não foi possível carregar os detalhes. <button type="button">Tentar novamente</button></p>'
       alvo.querySelector('button').onclick=carregar
-    }finally{carregando=false}
+    }finally{
+      carregando=false
+      alvo.classList.remove('consultando')
+      if(el.open && !reduzir.matches && alvo.animate){
+        alvo.animate({height:[altura+'px',alvo.offsetHeight+'px'],opacity:[.35,1],overflow:['clip','clip']},
+          {duration:210,easing:'ease-out'})
+      }
+    }
   }
   el.ontoggle=carregar
   el.atualizarFicha=carregar
@@ -280,19 +289,21 @@ let anoCarregado, anual, pedidoAno=0
 const dataCurta = valor => valor.slice(8,10)+'/'+valor.slice(5,7)
 async function compararAno(ano){
   const token=++pedidoAno
-  $('painel').innerHTML=abas(false,true)
   if(ano!==anoCarregado){
-    $('lista').innerHTML='<article class="aguarde">Carregando o ano…</article>'
+    if(tela!==chaveTela()) esperar('Carregando o ano…')
     try {
-      const resposta=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache'})
+      const resposta=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache',signal:AbortSignal.timeout(20000)})
       if(!resposta.ok) throw Error()
       const resumo=await resposta.json()
       if(token!==pedidoAno || location.hash!=='#anual') return
       anual=resumo
       anoCarregado=ano
     } catch {
-      if(token===pedidoAno && location.hash==='#anual')
-        $('lista').innerHTML='<article>Ano indisponível. Consulte os meses no arquivo abaixo.</article>'
+      if(token===pedidoAno && location.hash==='#anual'){
+        $('painel').innerHTML='<article>Ano indisponível. Consulte os meses no arquivo abaixo.</article>'+abas(false,true)
+        $('lista').replaceChildren()
+        concluir()
+      }
       return
     }
   }
@@ -316,6 +327,7 @@ async function compararAno(ano){
       <div><p>${tempo(Math.round(p.minutos/p.dias))} por dia</p><div class="track"><div style="width:${100*p.minutos/p.dias/max}%"></div></div>
       <p>${p.uteis?p.sem+' de '+p.uteis+' dias sem registros':'Sem dias elegíveis'}</p></div>
       <div class="num">${tempo(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')||'<article>Sem dias encerrados com dados disponíveis.</article>')
+  concluir()
   $('pasta').onchange=e=>{
     const url=new URL(location.href)
     if(e.target.value) url.searchParams.set('orgao',e.target.value)
@@ -330,7 +342,51 @@ function abas(mensal,ano=false){
   return `<div class="abas"><a href="#estatisticas" class="${mensal||ano?'':'ativa'}">Dia</a><a href="#mensal" class="${mensal?'ativa':''}">Mês</a><a href="#anual" class="${ano?'ativa':''}">Ano</a></div>`
 }
 
-function mostrar(){
+const reduzir=matchMedia('(prefers-reduced-motion: reduce)')
+let tela='', expandindo=false
+const chaveTela=()=>location.hash+'|'+dia.value
+function revelar(el,delay=0){
+  if(!reduzir.matches && el?.animate)
+    el.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
+      {duration:210,delay,easing:'ease-out',fill:'backwards'})
+}
+function esperar(texto){
+  tela=''
+  $('lista').replaceChildren()
+  $('lista').setAttribute('aria-busy','true')
+  $('painel').replaceChildren()
+  $('espera').hidden=false
+  $('espera').querySelector('p').textContent=texto
+}
+function concluir(){
+  $('espera').hidden=true
+  $('lista').removeAttribute('aria-busy')
+  if(tela===chaveTela()) return
+  tela=chaveTela()
+  if(reduzir.matches) return
+  revelar($('painel').firstElementChild)
+  const lista=$('lista')
+  if(lista.querySelector('.perfil')){
+    if(!expandindo) revelar(lista.firstElementChild)
+    revelar(lista.querySelector('aside'))
+    revelar(lista.querySelector('.detalhes>div'),35)
+    return
+  }
+  if(!lista.firstElementChild?.matches('.row')){
+    revelar(lista.firstElementChild)
+    return
+  }
+  for(let i=0;i<5;i++){
+    const el=lista.children[i]
+    if(!el || el.getBoundingClientRect().top>innerHeight) break
+    revelar(el,i*28)
+  }
+}
+function mostrar(carregando=false){
+  desenhar(carregando)
+  if(!carregando && location.hash!=='#anual') concluir()
+}
+function desenhar(carregando){
   const rota=location.hash.slice(1)||'inicio', porMes=rota==='mensal', porAno=rota==='anual', stats=porAno||porMes||rota==='estatisticas', sobre=rota==='sobre'
   const individual=/^\d+$/.test(rota), agora=brasilia(), hoje=dia.value===agora.slice(0,10)
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(individual?'inicio':stats?'estatisticas':rota)))
@@ -345,7 +401,7 @@ function mostrar(){
   document.title=(nome||$('titulo').textContent)+(sobre?'':' · '+$('data').textContent)+' | Agenda do Governo'
   $('antes').setAttribute('aria-label',porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
   $('depois').setAttribute('aria-label',porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
-  $('painel').innerHTML=''
+  if(!porAno) $('painel').innerHTML=''
   $('arquivo').hidden=sobre
   $('meses').value=dia.value.slice(0,7)
   if($('meses').selectedIndex<0) $('meses').selectedIndex=0
@@ -353,13 +409,13 @@ function mostrar(){
   document.querySelector('.filtros').hidden=true
   if(porAno) return compararAno(dia.value.slice(0,4))
   pedidoAno++
+  if(carregando) return esperar(individual?'Carregando agenda…':'Consultando calendários…')
   if(sobre){
     if(!lista.querySelector('.sobre')) lista.replaceChildren($('projeto').content.cloneNode(true))
     return
   }
   if(!dados || mes!==dia.value.slice(0,7)){
-    if(stats) $('painel').innerHTML=abas(porMes)
-    lista.innerHTML='Mês indisponível nesta coleta. <a href="#inicio" id="voltar">Voltar a hoje</a>'
+    lista.innerHTML='<article>Mês indisponível nesta coleta. <a href="#inicio" id="voltar">Voltar a hoje</a></article>'+(stats?abas(porMes):'')
     $('voltar').onclick=()=>$('hoje').click()
     return
   }
@@ -411,14 +467,10 @@ function mostrar(){
 }
 async function carregar(){
   const token=++pedido, alvo=dia.value.slice(0,7)
-  if(location.hash==='#anual') return mostrar()
-  if(mes!==alvo) {
-    $('painel').innerHTML=''
-    $('lista').innerHTML='<article class="aguarde">Consultando calendários…</article>'
-    document.querySelector('.filtros').hidden=true
-  }
+  if(location.hash==='#anual'||location.hash==='#sobre') return mostrar()
+  if(mes!==alvo) mostrar(true)
   try{
-    const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store'})
+    const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
     if(!res.ok) throw Error()
     const json=await res.json()
     if(token!==pedido)return
@@ -447,7 +499,7 @@ for(const [id,n] of [['antes',-1],['depois',1]]) $(id).onclick=()=>{
   else data.setUTCDate(data.getUTCDate()+n)
   mudar(data.toISOString().slice(0,10))
 }
-busca.oninput=filtro.onchange=mostrar
+busca.oninput=filtro.onchange=()=>mostrar()
 async function arquivo(){
   try {
     const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/meses.json',{cache:'no-store'})
@@ -470,6 +522,27 @@ $('meses').onchange=()=>{
 }
 arquivo()
 setInterval(()=>{anoCarregado=null;arquivo()},300000)
-window.onhashchange=()=>{if(mes!==dia.value.slice(0,7)) carregar();else mostrar();window.scrollTo(0,0)}
+window.onhashchange=()=>{
+  const alvo=location.hash
+  const origem=/^#\d+$/.test(alvo) && $('lista').querySelector('.row[href="'+alvo+'"]')
+  function navegar(){
+    if(location.hash!==alvo) return
+    window.scrollTo(0,0)
+    if(mes!==dia.value.slice(0,7)) carregar()
+    else {pedido++;mostrar()}
+  }
+  if(!origem || reduzir.matches || !document.startViewTransition) return navegar()
+  origem.style.viewTransitionName='autoridade'
+  const transicao=document.startViewTransition(()=>{
+    origem.style.viewTransitionName=''
+    expandindo=true
+    try{navegar()}finally{expandindo=false}
+    const perfil=document.querySelector('.perfil')
+    if(perfil){
+      perfil.style.viewTransitionName='autoridade'
+      transicao.finished.then(()=>{perfil.style.viewTransitionName=''})
+    }
+  })
+}
 setInterval(()=>{if(automatico)dia.value=brasilia().slice(0,10);carregar()},60000)
 carregar()

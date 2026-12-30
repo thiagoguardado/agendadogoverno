@@ -43,6 +43,11 @@
 <div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button></div>
 </div></div>
 <main class="wrap">
+<div id="espera">
+  <div class="metricas" aria-hidden="true"><div class="metric"></div><div class="metric"></div><div class="metric"></div><div class="metric"></div></div>
+  <p class="consultando" role="status">Consultando calendários…</p>
+  <div aria-hidden="true"><article></article><article></article><article></article></div>
+</div>
 <div id="painel"></div>
 <div class="bar filtros" hidden><h2 id="sub"></h2><div class="fields"><label data-icon="search"><input type="search" placeholder="Buscar nome, órgão ou assunto" aria-label="Buscar" id="busca"></label><label data-icon="list-filter"><select id="filtro" aria-label="Filtrar agendas"><option value="">Todas as agendas</option><option value="agora">Agendado agora</option><option value="com">Com compromissos</option><option value="sem">Sem compromissos publicados</option></select></label></div></div>
 <div id="lista" aria-live="polite"><article class="introducao"><h2>Agendas do Executivo federal</h2>
@@ -87,7 +92,7 @@
   </div>
 <article><h2>Estatísticas de acesso</h2><p>Usamos o Cloudflare Web Analytics sem cookies de rastreamento. Consulte Privacidade no rodapé para saber como funciona a medição.</p></article>
 </template>
-<noscript><style>.datas,nav,#arquivo,#relogio{display:none}</style></noscript>
+<noscript><style>.datas,nav,#arquivo,#relogio,#espera{display:none}</style></noscript>
 <script type="module" src="compartilhar.mjs"></script>
 <script type="module" src="app.mjs"></script>
 <script defer src="/agendadogoverno/metricas.js" data-origem="https://thiagoguardado.github.io/agendadogoverno" data-token="5e3b900a6f134a0d8dfa13423d480fe4"></script>

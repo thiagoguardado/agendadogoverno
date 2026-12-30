@@ -62,7 +62,7 @@ h2 small{font:700 14px DM;vertical-align:middle;color:var(--green);background:#d
 .fields input,.fields select{outline:0;color:var(--ink)}
 .fields input{width:240px}
 .fields select{width:154px;font-weight:600}
-.row{display:grid;grid-template-columns:37% 1fr 135px 20px;align-items:center;gap:22px;color:var(--ink);margin-bottom:12px;padding:22px 24px;transition:.2s}
+.row{display:grid;grid-template-columns:37% 1fr 135px 20px;align-items:center;gap:22px;color:var(--ink);margin-bottom:12px;padding:22px 24px}
 .row:hover,.evento:hover{border-color:#5ec0ac;box-shadow:0 6px 20px #0f645410}
 .person{gap:16px}
 .person b{font:750 16px/1.35 var(--display);letter-spacing:-.025em}
@@ -235,9 +235,6 @@ footer a{font-weight:600}
 .barra-titulo .eyebrow:before{width:14px;margin-right:6px}
 .compartilhar{padding:7px 10px;font-size:12px;gap:5px}
 }
-#lista:has(.introducao,.aguarde){display:contents}
-@media(scripting:enabled){.aguarde,.introducao{margin-bottom:75svh}}
-.aguarde{color:var(--muted);font-weight:600}
 
 .mudancas{margin-top:30px;padding-top:26px}
 .mudancas .bar{flex-wrap:wrap;gap:8px}
@@ -281,3 +278,36 @@ footer a{font-weight:600}
 .dados-ficha a{margin-top:16px;width:fit-content}
 @media(max-width:600px){.dados-ficha{padding:14px}.ficha summary.evento{gap:7px}.abrir-ficha{width:26px;height:26px}}
 .demais:not([open]) summary span:last-child,.demais[open] summary span:first-child{display:none}
+
+/* Reserva o espaço dos indicadores antes da primeira consulta. */
+#espera{min-height:76svh}
+@media(scripting:none){#espera{display:none}}
+@media(scripting:enabled){
+  #data:empty{width:150px}
+  #relogio span:empty{width:98px}
+}
+#espera .metric:before,#espera article:before{content:"";display:block;width:3.4em;height:3.4em;background:#e6f3f1;border-radius:12px;flex:none}
+#espera .metric:after,#espera article:after{content:"";display:block;height:4.3em;flex:1;background:linear-gradient(#dce8eb,#dce8eb) left 18%/50% 32% no-repeat,linear-gradient(#edf2f4,#edf2f4) left 85%/90% 20% no-repeat}
+#espera article{display:flex;gap:18px;align-items:center;margin-bottom:12px}
+#espera article:after{max-width:420px}
+.consultando{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;font-weight:600}
+#espera .consultando{margin:24px 0}
+.consultando:before{content:"";width:15px;height:15px;border:2px solid #c6e6df;border-top-color:var(--green);border-radius:50%}
+@keyframes girar{to{transform:rotate(1turn)}}
+@keyframes surgir{from{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:no-preference){
+  .consultando:before{animation:girar .8s linear infinite}
+  .row,.evento,.abas a,nav a,button,.periodos a,.presidencia,.abrir-ficha{transition:transform .18s ease-out,background-color .18s,border-color .18s,color .18s,box-shadow .18s}
+  .row:active,button:active,.abas a:active,.periodos a:active{transform:scale(.985)}
+  .acervo{animation:surgir .2s ease-out}
+  ::view-transition-group(*){animation-duration:.24s;animation-timing-function:ease-out}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+  @media(hover:hover){.row:hover,.presidencia:hover{transform:translateY(-2px)}}
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content){
+    details::details-content{interpolate-size:allow-keywords;height:0;opacity:0;overflow:clip;transition:height .22s ease-out,opacity .18s,content-visibility .22s allow-discrete}
+    details[open]::details-content{height:auto;opacity:1}
+  }
+  @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)){
+    details[open]>:not(summary){animation:surgir .2s ease-out}
+  }
+}
