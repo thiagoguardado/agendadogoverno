@@ -85,24 +85,22 @@ function registro(m,titulos,pessoa){
 }
 
 let painelHistorico
-function historico(p){
+function historico(p,grupo){
   const data=dia.value, periodo=data.slice(0,7), chave=p.id+'-'+data
   const titulos=new Map(dados[p.id].eventos.map(e=>[e.id,e.titulo]))
   // Manter filtro, expansão durante a atualização automática da agenda.
   if(painelHistorico?.chave===chave && Date.now()-painelHistorico.criado<300000 &&
       painelHistorico.coleta===p.coleta && painelHistorico.erro===p.erro){
-    $('lista').append(painelHistorico.el)
+    if(!grupo.contains(painelHistorico.el)) grupo.append(painelHistorico.el)
     return
   }
-  const el=document.createElement('section')
+  grupo.querySelector('.mudancas')?.remove()
+  const el=document.createElement('div')
   el.className='mudancas'
-  el.setAttribute('aria-label','Histórico de alterações')
-  const mesNome=new Date(periodo+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
-  el.innerHTML=`<div class="bar"><h2>Histórico de alterações</h2><strong>${mesNome}</strong></div>
-    <p>O portal registra as detecções no horário de Brasília. As datas da CGU se referem à ficha atual.
+  el.innerHTML=`<p>O portal registra as detecções no horário de Brasília. As datas da CGU se referem à ficha atual.
     Ausência não confirma cancelamento. <a href="#sobre">Como ler</a></p>
     <div class="consultando" role="status">Consultando alterações…</div>`
-  $('lista').append(el)
+  grupo.append(el)
   const estado=el.querySelector('[role=status]')
   const anterior=painelHistorico?.chave===chave?painelHistorico:null
   const painel={el,chave,criado:Date.now(),coleta:p.coleta,erro:p.erro,
@@ -154,7 +152,7 @@ function historico(p){
     estado.textContent='Histórico indisponível no momento. '
     const tentar=document.createElement('button')
     tentar.textContent='Tentar novamente'
-    tentar.onclick=()=>{el.remove();historico(p)}
+    tentar.onclick=()=>historico(p,grupo)
     estado.append(tentar)
   }).finally(()=>estado.classList.remove('consultando'))
 }
@@ -226,7 +224,25 @@ function ligarFicha(el,chave=el.dataset.ficha,renderizar=conteudoFicha){
   el.atualizarFicha=carregar
 }
 
+function montarHistorico(lista,p,anterior){
+  const chave=p.id+'-'+dia.value
+  const grupo=anterior?.dataset.chave===chave?anterior:document.createElement('details')
+  if(grupo!==anterior){
+    grupo.className='historico'
+    grupo.dataset.chave=chave
+    const mesNome=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
+    grupo.innerHTML=`<summary>Histórico de alterações <span>${mesNome}</span>${icon('chevron-right')}</summary>`
+  }
+  lista.append(grupo)
+  const consultar=()=>{
+    if(grupo.open && grupo.isConnected) historico(p,grupo)
+  }
+  grupo.ontoggle=consultar
+  consultar()
+}
+
 function montarPerfil(lista,p,hoje){
+  const anteriorHistorico=lista.querySelector('.historico')
   const anteriores=new Map([...lista.querySelectorAll('details[data-ficha]')].map(el=>[el.dataset.ficha,el]))
   const foco=lista.contains(document.activeElement)?document.activeElement:null
   lista.innerHTML=perfil(p,hoje)
@@ -239,6 +255,7 @@ function montarPerfil(lista,p,hoje){
       anterior.atualizarFicha()
     }else ligarFicha(el)
   }
+  if(p) montarHistorico(lista,p,anteriorHistorico)
   if(foco?.isConnected) foco.focus({preventScroll:true})
 }
 
@@ -450,7 +467,6 @@ function desenhar(carregando){
     const p=todos.find(p=>p.id===Number(rota))
     if(p) $('titulo').textContent=p.nome
     montarPerfil(lista,p,hoje)
-    if(p) historico(p)
     const criar=$('criarCartao')
     if(criar){
       const data=dia.value, fonte=dados
