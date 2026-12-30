@@ -118,7 +118,6 @@ time:after{position:absolute;content:'';width:10px;height:10px;border-radius:50%
 .donut strong{background:white;width:72%}
 .track,.track div{height:11px;border-radius:10px;background:#e7f0ef}
 .track div{background:#0e9e84}
-.person .rank{color:var(--muted);font-size:13px;width:18px}
 @media(max-width:1050px){
 .metric{padding:16px 12px;gap:10px;font-size:13px}
 .metricas{gap:10px}
@@ -361,4 +360,41 @@ body:has(.cartoes[open]){overflow:hidden}
   .avatar{width:46px;height:46px}
   .perfil .avatar{width:74px;height:74px}
   .perfil .person h2{font-size:19px}
+}
+
+.destaques{background:var(--ink);color:white;margin-bottom:20px;border:none;padding:24px}
+.destaques h2{color:white;margin:3px 0 0;line-height:1.2}
+.destaques .bar small{color:#7de8c9;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.destaques button{background:#bff5e4;color:var(--ink);border:0;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:750;flex:none;gap:7px}
+.destaques button:hover{background:white}
+.destaques p{color:#c2dadd;margin:14px 0 0;font-size:14px}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:18px}
+.trio a{display:flex;align-items:center;gap:12px;padding:16px;background:#fff;border-radius:16px;color:var(--ink)}
+.trio a:hover,.trio a:focus-visible{background:#e9fff8}
+.trio .avatar{width:68px;height:68px}
+.trio a>div{flex:1;min-width:0}
+.trio b{display:block;font:750 16px/1.24 var(--display);overflow-wrap:anywhere}
+.trio small{display:block;color:#496774;margin:5px 0;font-size:13px}
+.duracao{display:flex;align-items:center;gap:10px}
+.duracao strong{min-width:4.9em;font:800 21px var(--display);font-variant-numeric:tabular-nums;color:var(--green)}
+.duracao .track{flex:1}
+.duracao .track,.duracao .track div{height:7px}
+@media(max-width:1020px){
+  .trio{grid-template-columns:1fr;gap:8px}
+  .destaques{padding:16px}
+  .trio a{padding:12px}
+}
+@media(max-width:600px){
+  .abas{width:100%}
+  .abas a{flex:1;text-align:center;padding:8px 0;white-space:nowrap;font-size:14px}
+  .destaques .bar{flex-wrap:wrap;gap:10px}
+  .destaques .bar small{font-size:11px}
+  .destaques h2{font-size:18px}
+  .destaques button{padding:9px 10px;font-size:13px}
+  .destaques button .icon{display:none}
+  .trio{margin-top:12px}
+  .trio .avatar{width:52px;height:52px}
+  .trio b{font-size:14px}
+  .trio small,.destaques p{font-size:12px}
+  .duracao strong{font-size:18px}
 }

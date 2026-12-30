@@ -77,3 +77,52 @@ export function csvMudancas(id,itens){
   }
   return '\uFEFF'+[colunas,...linhas].map(r=>r.map(celula).join(';')).join('\r\n')
 }
+
+// Sete dias completos anteriores à seleção. O vínculo e a cobertura são verificados dia a dia.
+export async function semana(id,data,consultar,agora=brasilia()){
+  const dias=[], ids=new Set()
+  let mes, pessoa, minutos=0
+  for(let n=7;n>0;n--){
+    const dia=anterior(data,n)
+    if(mes!==dia.slice(0,7)){
+      mes=dia.slice(0,7)
+      pessoa=(await consultar(mes))[id]
+    }
+    if(!pessoa || pessoa.erro || !Number.isFinite(Date.parse(pessoa.coleta)) || !emExercicio(pessoa,dia) ||
+       dia>=agora.slice(0,10) || dia>=pessoa.coleta.slice(0,10)) return null
+    const r=resumo(pessoa,dia,agora)
+    minutos+=r.minutos
+    r.compromissos.forEach(e=>ids.add(e.id))
+    dias.push({dia,minutos:r.minutos,total:r.compromissos.length})
+  }
+  return {dias,minutos,total:ids.size}
+}
+
+export const anterior=(data,n)=>new Date(Date.parse(data)-n*86400000).toISOString().slice(0,10)
+
+export async function compararSemana(data,consultar,agora=brasilia()){
+  const inicio=anterior(data,7), fim=anterior(data,1)
+  if(inicio<'2022-10-09'||fim>=agora.slice(0,10))return null
+  const meses=new Map()
+  for(const chave of new Set([inicio.slice(0,7),fim.slice(0,7)])){
+    meses.set(chave,await consultar(chave))
+  }
+  const pessoas=Object.values(meses.get(fim.slice(0,7))).filter(p=>emExercicio(p,fim))
+  const itens=[]
+  for(const p of pessoas){
+    const r=await semana(p.id,data,m=>meses.get(m),agora)
+    if(r)itens.push({id:p.id,nome:p.nome,orgao:p.orgao,sigla:p.sigla,minutos:r.minutos,
+      dias:7,total:r.total,perfil:r.dias.find(d=>d.total)?.dia||fim})
+  }
+  return {itens,inicio,fim,excluidas:pessoas.length-itens.length}
+}
+
+// Empates têm o mesmo comprimento de barra. O nome só ordena a exibição.
+export function destaques(itens){
+  const elegiveis=itens.filter(p=>p.sigla!=='BCB'&&!p.erro&&p.dias>0)
+  const ordenados=elegiveis.filter(p=>p.minutos>0)
+    .sort((a,b)=>b.minutos-a.minutos||a.nome.localeCompare(b.nome,'pt-BR'))
+  const grupo=ordenados.slice(0,3)
+  const empate=ordenados.slice(3).filter(p=>p.minutos===grupo.at(-1).minutos).length
+  return {grupo,empate,cobertas:elegiveis.length}
+}

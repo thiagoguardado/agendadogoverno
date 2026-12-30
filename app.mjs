@@ -1,5 +1,5 @@
 import {avatar} from './retratos.mjs'
-import {csvMudancas,brasilia,resumo,duracaoExtensa,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
+import {csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -300,14 +300,84 @@ function graficos(eventos) {
     <article><h3>Tipos de compromisso</h3><div class="mix"><div class="donut" style="background:conic-gradient(${gradiente})"><strong>${eventos.length}</strong></div><div>${legenda.join('')}</div></div></article></div>`
 }
 
+const dataBR=s=>s.split('-').reverse().join('/')
+const periodoSemana=data=>dataBR(anterior(data,7))+' a '+dataBR(anterior(data,1))
+function realcar(itens,periodo){
+  const {grupo,empate,cobertas}=destaques(itens)
+  const abas=document.querySelector('#painel .abas')
+  if(!grupo.length||!abas)return
+  const data=dia.value, rota=location.hash
+  const nota=empate?'Mais '+empate+(empate===1?' agenda com ':' agendas com ')+tempo(grupo[2].minutos)+'. ':''
+  const longo=rota==='#mensal'||rota==='#anual'
+  const unidade=longo?['gestão ministerial','gestões ministeriais']:['agenda ministerial','agendas ministeriais']
+  const base=cobertas+' '+unidade[Number(cobertas!==1)]+' com dados'
+  const registros=grupo.map(p=>({...p,detalhe:quantidade(p.total)+(rota==='#estatisticas'?'':' · '+p.dias+(p.dias===1?' dia':' dias'))}))
+  abas.insertAdjacentHTML('afterend',`<article class="destaques">
+    <div class="bar"><div><small>${esc(periodo)}</small><h2>Mais horas agendadas</h2></div>
+    <button id="cardDestaques" aria-haspopup="dialog">${icon('calendar-range')} Criar card</button></div>
+    <div class="trio">${registros.map(p=>`<a href="?data=${p.perfil}#${p.id}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
+      ${selo(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.sigla)} · ${p.detalhe}</small>
+      <div class="duracao"><strong>${tempo(p.minutos)}</strong><div class="track"><div style="width:${100*p.minutos/grupo[0].minutos}%"></div></div></div></div>
+    </a>`).join('')}</div>
+    <p>${nota}${base}. Horas em compromissos públicos não medem jornada de trabalho.</p>
+  </article>`)
+  const btn=$('cardDestaques')
+  btn.onclick=async()=>{
+    btn.disabled=true
+    try{
+      const {abrirDestaques}=await import('./cartoes.mjs')
+      if(btn.isConnected)abrirDestaques({registros,periodo,nota,base,data,rota})
+    }catch{btn.textContent='Tentar novamente'}
+    finally{btn.disabled=false}
+  }
+}
+
+async function painelSemana(){
+  const data=dia.value, token=++pedido
+  if(tela!==chaveTela())esperar('Reunindo sete dias de agendas…')
+  const atual=()=>token===pedido&&location.hash==='#semanal'&&data===dia.value
+  let resultado
+  try{
+    resultado=await compararSemana(data,consultarMes)
+  }catch{
+    if(atual()){
+      $('painel').innerHTML=abas()+'<article>Não foi possível consultar a semana. <button id="repetirSemana">Tentar novamente</button></article>'
+      $('repetirSemana').onclick=carregar
+      $('lista').replaceChildren()
+      concluir()
+    }
+    return
+  }
+  if(!atual())return
+  if(!resultado?.itens.length){
+    $('painel').innerHTML=abas()+'<article>Sem sete dias encerrados com cobertura completa. Escolha outra data.</article>'
+    $('lista').replaceChildren()
+    concluir()
+    return
+  }
+  const {itens,excluidas}=resultado
+  itens.sort((a,b)=>b.minutos-a.minutos||a.nome.localeCompare(b.nome,'pt-BR'))
+  const maior=Math.max(1,itens[0].minutos)
+  $('painel').innerHTML=metricas([[itens.length,'Autoridades','users-round'],[itens.reduce((n,p)=>n+p.total,0),'Compromissos','calendar-check-2'],
+    [itens.filter(p=>p.total).length,'Com compromissos','calendar-range'],[tempo(soma(itens)),'Horas agendadas','clock-3']])+abas()+
+    `<article class="explica">Sete dias encerrados antes de ${dataBR(data)}. Só entram titulares com coleta válida durante todo o período. ${excluidas?excluidas+' sem cobertura completa. ':''}Horários simultâneos contam uma vez. O Banco Central entra apenas na comparação geral.</article>`
+  realcar(itens,periodoSemana(data))
+  $('lista').innerHTML='<h2 class="mes-titulo">Todas as autoridades</h2>'+itens.map(p=>
+    `<a class="row mensal" href="?data=${p.perfil}#${p.id}"><div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
+    <div class="track"><div style="width:${p.minutos*100/maior}%"></div></div>
+    <div class="num">${tempo(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')
+  concluir()
+}
+
 function comparativo(agora) {
   const pessoas=Object.values(dados).map(p=>mensal(p,mes,agora))
   const validas=pessoas.filter(p=>p.dias)
   const total=validas.reduce((n,p)=>n+p.total,0)
   const sem=validas.reduce((n,p)=>n+p.sem,0)
   $('painel').innerHTML=metricas([[validas.length,'Com dados','users-round'],[total,'Compromissos','calendar-check-2'],
-    [sem,'Dias sem registros','calendar-x-2'],[tempo(soma(validas)),'Horas agendadas','clock-3']])+abas(true)+
+    [sem,'Dias sem registros','calendar-x-2'],[tempo(soma(validas)),'Horas agendadas','clock-3']])+abas()+
     `<article class="explica">A cobertura histórica é parcial. Em meses de transição, cada titular aparece no seu período. Os totais incluem os dias encerrados antes da última coleta válida de cada autoridade. Para contar dias sem compromissos, consideramos segunda a sexta, inclusive feriados, e excluímos afastamentos de dia inteiro. Cada pessoa conta separadamente. ${regraDuracao} Dias sem registros não indicam ausência de trabalho.</article>`
+  realcar(validas.map(p=>({...p,perfil:diaDoPerfil(p,dia.value)})), $('data').textContent)
   const maior=Math.max(1,...validas.map(p=>p.minutos))
   $('lista').innerHTML='<h2 class="mes-titulo">Comparativo mensal</h2>'+pessoas.sort((a,b)=>b.minutos-a.minutos||b.dias-a.dias||a.nome.localeCompare(b.nome)).map(p=>
     `<a class="row mensal" href="?data=${diaDoPerfil(p,dia.value)}#${p.id}"><div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
@@ -330,7 +400,7 @@ async function compararAno(ano){
       anoCarregado=ano
     } catch {
       if(token===pedidoAno && location.hash==='#anual'){
-        $('painel').innerHTML='<article>Ano indisponível. Consulte os meses no arquivo abaixo.</article>'+abas(false,true)
+        $('painel').innerHTML='<article>Ano indisponível. Consulte os meses no arquivo abaixo.</article>'+abas()
         $('lista').replaceChildren()
         concluir()
       }
@@ -347,8 +417,9 @@ async function compararAno(ano){
   const opcoes=[...orgaos].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR')).map(([s,n])=>
     `<option value="${esc(s)}" ${pasta===s?'selected':''}>${esc(n)}</option>`).join('')
   $('painel').innerHTML=metricas([[itens.length,'Mandatos','users-round'],[total('total'),'Compromissos','calendar-check-2'],
-    [total('sem'),'Dias sem registros','calendar-x-2'],[tempo(total('minutos')),'Horas agendadas','clock-3']])+abas(false,true)+
+    [total('sem'),'Dias sem registros','calendar-x-2'],[tempo(total('minutos')),'Horas agendadas','clock-3']])+abas()+
     `<article class="explica">Cobertura parcial de ${ano} · ${anual.meses} meses no arquivo. ${anual.falhas?anual.falhas+' consultas mensais com falha foram excluídas. ':''}Cada compromisso conta uma vez por titular, mesmo que atravesse dois meses. ${regraDuracao} A média diária divide as horas agendadas por todos os dias cobertos, inclusive fins de semana. Dias sem registros contam de segunda a sexta, exceto afastamentos integrais.</article>`
+  if(!pasta)realcar(itens.map(p=>({...p,perfil:p.perfil||p.primeiro})),ano)
   const max=Math.max(1,...itens.map(p=>p.minutos/p.dias))
   $('lista').innerHTML=`<div class="bar filtros"><h2>Comparar gestões</h2><select id="pasta" aria-label="Filtrar por órgão"><option value="">Todos os órgãos</option>${opcoes}</select></div>`+
     (itens.map(p=>`<a class="row mensal" href="?data=${p.perfil||p.primeiro}#${p.id}">
@@ -368,8 +439,9 @@ async function compararAno(ano){
   }
 }
 
-function abas(mensal,ano=false){
-  return `<div class="abas"><a href="#estatisticas" class="${mensal||ano?'':'ativa'}">Dia</a><a href="#mensal" class="${mensal?'ativa':''}">Mês</a><a href="#anual" class="${ano?'ativa':''}">Ano</a></div>`
+function abas(){
+  return '<div class="abas">'+[['estatisticas','Dia'],['semanal','7 dias'],['mensal','Mês'],['anual','Ano']].map(([rota,nome])=>
+    `<a href="#${rota}" ${location.hash==='#'+rota?'class="ativa" aria-current="page"':''}>${nome}</a>`).join('')+'</div>'
 }
 
 const reduzir=matchMedia('(prefers-reduced-motion: reduce)')
@@ -414,24 +486,26 @@ function concluir(){
 }
 function mostrar(carregando=false){
   desenhar(carregando)
-  if(!carregando && location.hash!=='#anual') concluir()
+  if(!carregando && !['#anual','#semanal'].includes(location.hash)) concluir()
 }
 function desenhar(carregando){
-  const rota=location.hash.slice(1)||'inicio', porMes=rota==='mensal', porAno=rota==='anual', stats=porAno||porMes||rota==='estatisticas', sobre=rota==='sobre'
+  const rota=location.hash.slice(1)||'inicio', porMes=rota==='mensal', porAno=rota==='anual', porSemana=rota==='semanal', stats=porSemana||porAno||porMes||rota==='estatisticas', sobre=rota==='sobre'
   const individual=/^\d+$/.test(rota), agora=brasilia(), hoje=dia.value===agora.slice(0,10)
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(individual?'inicio':stats?'estatisticas':rota)))
   document.querySelector('#relogio span').textContent=agora.slice(11,16)+' · Brasília'
   document.querySelector('.datas').hidden=sobre
   $('contexto').innerHTML=individual?`<a href="#inicio">${icon('arrow-left')} Todas as agendas</a>`:'Executivo Federal'
-  $('titulo').textContent=sobre?'Sobre o projeto':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
+  $('titulo').textContent=sobre?'Sobre o projeto':porSemana?'Estatísticas da semana':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
   $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+  dia.setAttribute('aria-label',porSemana?'Dia após o fim da semana':'Data da agenda')
+  if(porSemana) $('data').textContent=periodoSemana(dia.value)
   if(porMes) $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
   if(porAno) $('data').textContent=dia.value.slice(0,4)
   const nome=individual && mes===dia.value.slice(0,7) && dados?.[rota]?.nome
   document.title=(nome||$('titulo').textContent)+(sobre?'':' · '+$('data').textContent)+' | Agenda do Governo'
-  $('antes').setAttribute('aria-label',porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
-  $('depois').setAttribute('aria-label',porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
-  if(!porAno) $('painel').innerHTML=''
+  $('antes').setAttribute('aria-label',porSemana?'Semana anterior':porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
+  $('depois').setAttribute('aria-label',porSemana?'Semana seguinte':porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
+  if(!porAno&&!porSemana) $('painel').innerHTML=''
   $('arquivo').hidden=sobre
   $('meses').value=dia.value.slice(0,7)
   if($('meses').selectedIndex<0) $('meses').selectedIndex=0
@@ -439,13 +513,14 @@ function desenhar(carregando){
   document.querySelector('.filtros').hidden=true
   if(porAno) return compararAno(dia.value.slice(0,4))
   pedidoAno++
+  if(porSemana)return painelSemana()
   if(carregando) return esperar(individual?'Carregando agenda…':'Consultando calendários…')
   if(sobre){
     if(!lista.querySelector('.sobre')) lista.replaceChildren($('projeto').content.cloneNode(true))
     return
   }
   if(!dados || mes!==dia.value.slice(0,7)){
-    lista.innerHTML='<article>Mês indisponível nesta coleta. <a href="#inicio" id="voltar">Voltar a hoje</a></article>'+(stats?abas(porMes):'')
+    lista.innerHTML='<article>Mês indisponível nesta coleta. <a href="#inicio" id="voltar">Voltar a hoje</a></article>'+(stats?abas():'')
     $('voltar').onclick=()=>$('hoje').click()
     return
   }
@@ -493,7 +568,8 @@ function desenhar(carregando){
   $('painel').innerHTML=metricas(indicadores)+`<div class="bar nota"><span>${icon('calendar-clock')}${ultima?'Coleta em '+ultima.slice(8,10)+'/'+ultima.slice(5,7)+' às '+ultima.slice(11,16):'Coleta indisponível'}${falhas?' · '+falhas+' falhas':''}</span>
     <a href="#sobre">${icon('circle-help')} ${mes<agora.slice(0,7)?'Cobertura parcial · ':''}Como ler os dados</a></div>`+
     (antigos?`<article class="aviso">${icon('clock-3')} Há ${antigos} agendas com dados de mais de 30 minutos atrás. O destaque de atividade está suspenso para essas agendas.</article>`:'')+
-    (vazio?`<article class="aviso">${icon('calendar-x-2')} Sem compromissos publicados para este dia. ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas(false)+graficos(eventos):'')
+    (vazio?`<article class="aviso">${icon('calendar-x-2')} Sem compromissos publicados para este dia. ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas()+graficos(eventos):'')
+  if(stats)realcar(validos.map(p=>({...p,dias:1,total:p.compromissos.length,perfil:dia.value})),dataBR(dia.value))
   if(!stats && dia.value>='2023-01-01'){
     const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
     $('painel').insertAdjacentHTML('beforeend',`<a class="presidencia" href="${planalto}" target="_blank" rel="noopener noreferrer">
@@ -508,8 +584,8 @@ function desenhar(carregando){
   resultados.sort((a,b)=>(stats?b.minutos-a.minutos:Number(ativo(b))-Number(ativo(a))||b.compromissos.length-a.compromissos.length)||a.nome.localeCompare(b.nome))
   const max=Math.max(1,...validos.map(p=>p.minutos))
   $('sub').innerHTML+=' <small>'+resultados.length+'</small>'
-  lista.innerHTML=resultados.map((p,i)=>`<a class="row" href="#${p.id}">
-    <div class="person">${stats?'<b class="rank">'+(i+1)+'</b>':''}${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
+  lista.innerHTML=resultados.map(p=>`<a class="row" href="#${p.id}">
+    <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
     <div>${stats&&!p.erro?`<div class="track"><div style="width:${100*p.minutos/max}%"></div></div>`:destaque(p,hoje)}</div>
     <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
 }
@@ -520,7 +596,7 @@ async function consultarMes(alvo){
 }
 async function carregar(){
   const token=++pedido, alvo=dia.value.slice(0,7)
-  if(location.hash==='#anual'||location.hash==='#sobre') return mostrar()
+  if(location.hash==='#semanal'||location.hash==='#anual'||location.hash==='#sobre') return mostrar()
   if(mes!==alvo) mostrar(true)
   try{
     const json=await consultarMes(alvo)
@@ -549,7 +625,7 @@ for(const [id,n] of [['antes',-1],['depois',1]]) $(id).onclick=()=>{
   const data=new Date(dia.value)
   if(location.hash==='#anual') data.setUTCFullYear(data.getUTCFullYear()+n,0,1)
   else if(location.hash==='#mensal') data.setUTCMonth(data.getUTCMonth()+n,1)
-  else data.setUTCDate(data.getUTCDate()+n)
+  else data.setUTCDate(data.getUTCDate()+n*(location.hash==='#semanal'?7:1))
   mudar(data.toISOString().slice(0,10))
 }
 busca.oninput=filtro.onchange=()=>mostrar()

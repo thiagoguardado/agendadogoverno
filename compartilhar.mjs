@@ -3,7 +3,7 @@ export function destino(base, atual, dia) {
   const url = new URL(base)
   if (!dia) return url.href
   const rota = atual.hash
-  if (/^#(sobre|estatisticas|mensal|anual|\d+)$/.test(rota)) url.hash = rota
+  if (/^#(sobre|estatisticas|semanal|mensal|anual|\d+)$/.test(rota)) url.hash = rota
   if (url.hash !== '#sobre' && /^\d{4}-\d{2}-\d{2}$/.test(dia)) url.searchParams.set('data', dia)
   const orgao = atual.searchParams.get('orgao')
   if (url.hash === '#anual' && orgao) url.searchParams.set('orgao', orgao)
