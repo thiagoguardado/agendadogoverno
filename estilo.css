@@ -261,3 +261,23 @@ footer a{font-weight:600}
 .privacidade summary{cursor:pointer;width:fit-content;margin:auto;color:var(--green);font-weight:700;padding:8px}
 .privacidade p{max-width:74ch;margin:10px auto;line-height:1.6}
 .privacidade a{font-weight:600}
+
+.ficha{min-width:0}
+.ficha summary{cursor:pointer;list-style:none}
+.ficha summary::-webkit-details-marker{display:none}
+.ficha summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.ficha summary>div{min-width:0}
+.abrir-ficha{flex:none;display:grid;place-items:center;background:#edf7f4;border-radius:50%;width:30px;height:30px}
+.ficha[open]>.evento{border-color:#aed7cd;border-radius:17px 17px 0 0;box-shadow:none}
+.ficha[open] .abrir-ficha{transform:rotate(90deg)}
+.dados-ficha{padding:16px 22px 19px;border:1px solid #aed7cd;border-top:0;border-radius:0 0 17px 17px;background:white;overflow-wrap:anywhere;font-size:14px}
+.dados-ficha strong,.dados-ficha a{display:flex;align-items:center;gap:7px;color:var(--green);font-weight:700}
+.dados-ficha .icon{width:17px;height:17px}
+.dados-ficha .campo+.campo,.carimbo{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+.convidado{margin-top:11px}
+.convidado p{font-size:13px;margin-top:2px}
+.demais summary,.dados-ficha button{font-weight:700;color:var(--green);padding:9px 0}
+.carimbo{font-size:13px}
+.dados-ficha a{margin-top:16px;width:fit-content}
+@media(max-width:600px){.dados-ficha{padding:14px}.ficha summary.evento{gap:7px}.abrir-ficha{width:26px;height:26px}}
+.demais:not([open]) summary span:last-child,.demais[open] summary span:first-child{display:none}

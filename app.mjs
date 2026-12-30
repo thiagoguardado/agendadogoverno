@@ -151,15 +151,83 @@ function historico(p){
   })
 }
 
+function legivel(s){
+  if(!s || s!==s.toLocaleUpperCase('pt-BR')) return s
+  return s.split(' ').map((palavra,i)=>{
+    if(i && /^(DE|DA|DO|DAS|DOS|E|EM|PARA|COM|NA|NO)$/.test(palavra)) return palavra.toLowerCase()
+    if(palavra.length<=2) return palavra
+    return palavra.slice(0,1)+palavra.slice(1).toLocaleLowerCase('pt-BR')
+  }).join(' ')
+}
+
+function conteudoFicha(f){
+  const bloco=(rotulo,conteudo)=>conteudo?`<div class="campo"><strong>${rotulo}</strong>${conteudo}</div>`:''
+  const linha=(nome,valor)=>valor?bloco(nome,'<p>'+esc(valor)+'</p>'):''
+  // Em audiências, deixe os representantes externos visíveis antes da lista da pasta.
+  const pessoas=[...f.participantes].sort((a,b)=>Number(a.grupo==='Agente público')-Number(b.grupo==='Agente público'))
+  const lista=pessoas.map(p=>`<div class="convidado"><b>${esc(legivel(p.nome))}</b>
+    <p>${esc(p.grupo)}${p.cargo?' · '+esc(p.cargo):''}</p>
+    ${p.representando?'<p>Representa '+esc(p.representando)+'</p>':''}</div>`)
+  const demais=lista.length>3?`<details class="demais"><summary><span>Ver mais ${lista.length-3}</span><span>Mostrar menos</span></summary>${lista.slice(3).join('')}</details>`:''
+  const datas=[f.publicado&&'Publicado em '+f.publicado,
+    f.atualizado&&f.atualizado!==f.publicado&&'Atualizado em '+f.atualizado].filter(Boolean)
+  return linha(icon('map')+' Local',f.local)+linha('Pauta',f.pauta)+linha('Objetivos',f.objetivos.join(' · '))+
+    (lista.length?bloco(icon('users-round')+' Participantes informados ('+lista.length+')',lista.slice(0,3).join('')+demais):'')+
+    (datas.length?'<p class="carimbo">'+datas.map(esc).join('<br>')+'</p>':'') ||
+    '<p>Sem informações adicionais na ficha pública.</p>'
+}
+
+function ligarFicha(el){
+  const alvo=el.querySelector('.conteudo-ficha')
+  let carregando=false,validade=0
+  async function carregar(){
+    if(!el.open||carregando||Date.now()<validade) return
+    carregando=true
+    alvo.textContent='Consultando o e-Agendas…'
+    try{
+      const r=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/compromissos/'+el.dataset.ficha+'.json',{signal:AbortSignal.timeout(12000)})
+      if(!r.ok) throw Error()
+      alvo.innerHTML=conteudoFicha(await r.json())
+      validade=Date.now()+600000
+    }catch{
+      alvo.innerHTML='<p>Não foi possível carregar os detalhes. <button type="button">Tentar novamente</button></p>'
+      alvo.querySelector('button').onclick=carregar
+    }finally{carregando=false}
+  }
+  el.ontoggle=carregar
+  el.atualizarFicha=carregar
+}
+
+function montarPerfil(lista,p,hoje){
+  const anteriores=new Map([...lista.querySelectorAll('details[data-ficha]')].map(el=>[el.dataset.ficha,el]))
+  const foco=lista.contains(document.activeElement)?document.activeElement:null
+  lista.innerHTML=perfil(p,hoje)
+  for(const el of lista.querySelectorAll('details[data-ficha]')){
+    const anterior=anteriores.get(el.dataset.ficha)
+    if(anterior){
+      // Preserva a expansão e a consulta em andamento durante o refresh de minuto.
+      anterior.querySelector('summary').innerHTML=el.querySelector('summary').innerHTML
+      el.replaceWith(anterior)
+      anterior.atualizarFicha()
+    }else ligarFicha(el)
+  }
+  if(foco?.isConnected) foco.focus({preventScroll:true})
+}
+
 function perfil(p,hoje) {
   if(!p) return '<article>Autoridade sem cobertura nesta data.</article>'
   const atual = ativo(p)
   const proximo = p.proximos[0]
   const timeline = p.eventos.map(e=>{
     const emCurso=atual&&p.atuais.includes(e)
-    return `<li class="${emCurso?'curso':''}"><time>${hora(e)}</time>
-      <a href="${esc(e.url)}" class="evento"><div>${tag(tipo(e),'publicada')}${emCurso?tag('Agendado agora','live'):''}
-      <h3>${assunto(e)}</h3></div>${icon('arrow-up-right')}</a></li>`
+    const id=/^compromisso-([1-9]\d{0,9})$/.exec(e.id)?.[1]
+    const titulo=`<div>${tag(tipo(e),'publicada')}${emCurso?tag('Agendado agora','live'):''}<h3>${assunto(e)}</h3></div>`
+    const cartao=id?`<details class="ficha" data-ficha="${p.id}/${id}">
+        <summary class="evento">${titulo}<span class="abrir-ficha">${icon('chevron-right')}</span></summary>
+        <div class="dados-ficha"><div class="conteudo-ficha" role="status"></div>
+        <a href="https://eagendas.cgu.gov.br/agenda/${p.id}/compromisso/${id}" target="_blank" rel="noopener noreferrer">Ver ficha na CGU ${icon('arrow-up-right')}</a></div>
+      </details>`:`<a href="${esc(e.url)}" class="evento">${titulo}${icon('arrow-up-right')}</a>`
+    return `<li class="${emCurso?'curso':''}"><time>${hora(e)}</time>${cartao}</li>`
   }).join('')
   return `<article class="perfil"><div class="person">${selo(p)}<div><small>${esc(p.sigla)}</small><h2>${esc(p.orgao)}</h2></div></div>
     <a class="oficial" href="${fonte(p)}">Ver na CGU ${icon('arrow-up-right')}</a></article>
@@ -305,7 +373,7 @@ function mostrar(){
   if(individual){
     const p=todos.find(p=>p.id===Number(rota))
     if(p) $('titulo').textContent=p.nome
-    lista.innerHTML=perfil(p,hoje)
+    montarPerfil(lista,p,hoje)
     if(p) historico(p)
     return
   }
