@@ -1,10 +1,11 @@
 import {avatar} from './retratos.mjs'
-export function destino(base, atual, dia) {
+export function destino(base, atual, dia, fixarDia=false) {
   const url = new URL(base)
   if (!dia) return url.href
   const rota = atual.hash
   if (/^#(sobre|estatisticas|semanal|mensal|anual|\d+)$/.test(rota)) url.hash = rota
-  if (url.hash !== '#sobre' && /^\d{4}-\d{2}-\d{2}$/.test(dia)) url.searchParams.set('data', dia)
+  const estatisticas=/^#(estatisticas|semanal|mensal|anual)$/.test(rota)
+  if ((estatisticas || (fixarDia && rota!=='#sobre')) && /^\d{4}-\d{2}-\d{2}$/.test(dia)) url.searchParams.set('data', dia)
   const orgao = atual.searchParams.get('orgao')
   if (url.hash === '#anual' && orgao) url.searchParams.set('orgao', orgao)
   return url.href
@@ -16,13 +17,23 @@ function instalar(barra) {
   botao.type = 'button'
   botao.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg><span aria-live="polite">Compartilhar</span>'
   barra.append(botao)
+  const data=document.querySelector('#linkDia')
+  ligar(botao,false)
+  if(data) ligar(data,true)
+}
+
+function ligar(botao,fixarDia){
+  const texto=botao.querySelector('span')
+  const original=texto.textContent
   let timer
   botao.onclick = async () => {
     const base = document.querySelector('link[rel=canonical]')?.href || location.origin + location.pathname
-    const url = destino(base, new URL(location.href), document.querySelector('#dia')?.value)
+    const url = destino(base, new URL(location.href), document.querySelector('#dia')?.value,fixarDia)
     if (navigator.share) {
       try {
-        await navigator.share({title: document.title, url})
+        const semData=!new URL(url).searchParams.has('data') && document.querySelector('#dia')
+        const title=semData ? (/^#\d+$/.test(location.hash)?document.querySelector('#titulo').textContent+' · Agenda do Governo':'Agenda do Governo') : document.title
+        await navigator.share({title,url})
         return
       } catch (erro) {
         if (erro.name === 'AbortError') return
@@ -30,10 +41,9 @@ function instalar(barra) {
     }
     try {
       await navigator.clipboard.writeText(url)
-      const texto = botao.querySelector('span')
       texto.textContent = 'Link copiado!'
       clearTimeout(timer)
-      timer = setTimeout(() => { texto.textContent = 'Compartilhar' }, 2400)
+      timer = setTimeout(() => { texto.textContent = original }, 2400)
     } catch {
       window.prompt('Copie o link para compartilhar', url)
     }

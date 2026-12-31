@@ -46,7 +46,8 @@
 <div class="barra-titulo"><div class="eyebrow" id="contexto">Projeto independente</div></div>
 <h1 id="titulo">Agendas públicas</h1>
 <p id="slogan">De olho no tempo de quem governa.</p>
-<div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button></div>
+<div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button>
+<button id="linkDia" hidden aria-label="Compartilhar link desta data" title="Compartilhar link desta data"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span role="status"></span></button></div>
 </div></div>
 <main class="wrap">
 <div id="espera">
@@ -55,17 +56,16 @@
   <div aria-hidden="true"><article></article><article></article><article></article></div>
 </div>
 <div id="painel"></div>
+<a id="arquivo" href="/agendadogoverno/arquivo/" hidden>Consultar histórico por ano, órgão ou autoridade →</a>
 <div class="bar filtros" hidden><h2 id="sub"></h2><div class="fields"><label data-icon="search"><input type="search" placeholder="Buscar nome, órgão ou assunto" aria-label="Buscar" id="busca"></label><label data-icon="list-filter"><select id="filtro" aria-label="Filtrar agendas"><option value="">Todas as agendas</option><option value="agora">Agendado agora</option><option value="com">Com compromissos</option><option value="sem">Sem compromissos publicados</option></select></label></div></div>
 <div id="lista" aria-live="polite"><article class="introducao"><h2>Agendas do Executivo federal</h2>
 <p>Consulte os compromissos públicos de ministros e do presidente do Banco Central. O arquivo reúne dados do e-Agendas desde outubro de 2022, com cobertura parcial.</p>
 <a href="/agendadogoverno/arquivo/">Consultar o arquivo por ano, órgão ou autoridade →</a></article></div>
-<label id="arquivo" hidden data-icon="calendar-range">Arquivo mensal<select id="meses" aria-label="Meses disponíveis"></select></label>
 <footer class="bar">
-  <a href="/agendadogoverno/arquivo/">Arquivo histórico</a>
   <a href="#inicio" class="logo"><img src="marca.svg" alt="" width="28" height="28">Agenda do Governo</a>
-  <div>Um projeto de <a href="https://thiagoguardado.com.br/" aria-label="Portfólio de @thiagoguardado">@thiagoguardado</a> · <a href="https://eagendas.cgu.gov.br/">e-Agendas ↗</a></div>
+  <div>Um projeto de <a href="https://thiagoguardado.com.br/" aria-label="Portfólio de @thiagoguardado">@thiagoguardado</a></div>
   <a class="support" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.8 13A5.8 5.8 0 0 1 12 4.8 5.8 5.8 0 0 1 20.2 13Z"/></svg><span>Foi útil? Apoie meu trabalho</span></a>
-  <p class="independencia">Projeto independente, sem vínculo com órgãos governamentais. Dados obtidos de fontes públicas oficiais.</p>
+  <p class="independencia">Projeto independente, sem vínculo com órgãos governamentais.<br>Fonte dos dados: <a href="https://eagendas.cgu.gov.br/">e-Agendas da CGU ↗</a></p>
 </footer><details class="privacidade"><summary>Privacidade</summary><p>A busca acontece no navegador. Os termos pesquisados ficam fora das estatísticas. Os compromissos públicos vêm do e-Agendas da CGU.</p><p>O Cloudflare Web Analytics mede visitas e desempenho sem cookies de rastreamento. A Cloudflare recebe o domínio, o caminho da página e os tempos de carregamento. Respeitamos Global Privacy Control e Do Not Track. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Política de privacidade da Cloudflare ↗</a></p></details>
 </main>
 <template id="projeto">
@@ -93,7 +93,7 @@
         <p>Em Estatísticas, mostramos até três gestões ministeriais com mais horas em compromissos públicos no período. O Banco Central aparece apenas na lista geral. Em empates usamos ordem alfabética e indicamos outros totais iguais no limite da seleção.</p>
         <p>A aba 7 dias considera os sete dias encerrados antes da data escolhida e exige cobertura completa do mesmo titular. No mês e no ano, as gestões podem ter durações diferentes. Compare também os dias cobertos. A agenda publicada não mede jornada, dedicação ou desempenho.</p>
         <h3>Até onde vai o histórico?</h3>
-        <p>A cobertura é parcial a partir de 9 de outubro de 2022. O arquivo mensal reúne os meses já importados. Quando a CGU informa períodos sobrepostos na mesma pasta, o portal considera o novo titular a partir da data de início registrada. Os dias anteriores à cobertura ficam fora dos cálculos.</p>
+        <p>A cobertura é parcial a partir de 9 de outubro de 2022. Você pode <a href="/agendadogoverno/arquivo/">consultar o histórico por ano, órgão ou autoridade</a>. Quando a CGU informa períodos sobrepostos na mesma pasta, o portal considera o novo titular a partir da data de início registrada. Os dias anteriores à cobertura ficam fora dos cálculos.</p>
         <h3>O que significa “Agendado agora”?</h3>
         <p>O horário de Brasília está dentro do intervalo publicado. A presença da autoridade não é confirmada. Após 30 minutos sem atualização ou em caso de falha na coleta, o destaque é suspenso.</p>
         <h3>Como calculamos as horas?</h3>

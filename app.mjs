@@ -28,6 +28,7 @@ if(automatico) dia.value=brasilia().slice(0,10)
 
 const icon = id => `<svg class="icon" aria-hidden="true"><use href="icons.svg#${id}"/></svg>`
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
+const imagem='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>'
 const selo=p=>`<span class="avatar">${avatar(p.id,p.sigla)}</span>`
 const tag = (s,c='') => `<span class="tag ${c}">${s}</span>`
 const tipos = {reuniao:'Reunião',audiencia:'Audiência','evento-publico':'Evento','audiencia-publica':'Audiência pública',afastamento:'Afastamento',viagem:'Viagem','viagem-scdp':'Viagem'}
@@ -253,7 +254,7 @@ function montarPerfil(lista,p,hoje){
 }
 
 function perfil(p,hoje) {
-  if(!p) return '<article>Autoridade sem cobertura nesta data.</article>'
+  if(!p) return `<article>Autoridade sem cobertura nesta data. <a href="arquivo/">Consultar histórico por ano ou órgão</a></article>`
   const atual = ativo(p)
   const proximo = p.proximos[0]
   const timeline = p.eventos.map(e=>{
@@ -272,7 +273,7 @@ function perfil(p,hoje) {
     <div class="detalhes"><aside><article><h3>${icon('activity')} Resumo do dia</h3>
     <p>Compromissos <b>${p.compromissos.length}</b></p><p>Horas agendadas <b>${tempo(p.minutos)}</b></p>
     ${hoje||p.erro?'<section>'+destaque(p,hoje)+(atual&&proximo?'<p>Próximo · '+hora(proximo)+'<br>'+assunto(proximo)+'</p>':'')+'</section>':''}
-    ${!p.erro && p.coleta?'<button id="criarCartao" aria-haspopup="dialog">'+icon('calendar-range')+' Criar card para compartilhar</button>':''}
+    ${!p.erro && p.coleta?'<button id="criarCartao" aria-haspopup="dialog">'+imagem+' Compartilhar imagem</button>':''}
     <div class="nota">Última coleta válida<br>${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Indisponível'}</div>
     </article></aside><div><h2>Linha do tempo</h2><ol>${timeline||'<li class="vazio">'+(p.erro?'Agenda indisponível':'Nenhum compromisso publicado para este dia.')+'</li>'}</ol></div></div>`
 }
@@ -314,7 +315,7 @@ function realcar(itens,periodo){
   const registros=grupo.map(p=>({...p,detalhe:quantidade(p.total)+(rota==='#estatisticas'?'':' · '+p.dias+(p.dias===1?' dia':' dias'))}))
   abas.insertAdjacentHTML('afterend',`<article class="destaques">
     <div class="bar"><div><small>${esc(periodo)}</small><h2>Mais horas agendadas</h2></div>
-    <button id="cardDestaques" aria-haspopup="dialog">${icon('calendar-range')} Criar card</button></div>
+    <button id="cardDestaques" aria-haspopup="dialog" aria-label="Compartilhar imagem dos destaques">${imagem} Imagem</button></div>
     <div class="trio">${registros.map(p=>`<a href="?data=${p.perfil}#${p.id}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
       ${selo(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.sigla)} · ${p.detalhe}</small>
       <div class="duracao"><strong>${tempo(p.minutos)}</strong><div class="track"><div style="width:${100*p.minutos/grupo[0].minutos}%"></div></div></div></div>
@@ -507,9 +508,15 @@ function desenhar(carregando){
   $('antes').setAttribute('aria-label',porSemana?'Semana anterior':porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
   $('depois').setAttribute('aria-label',porSemana?'Semana seguinte':porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
   if(!porAno&&!porSemana) $('painel').innerHTML=''
-  $('arquivo').hidden=sobre
-  $('meses').value=dia.value.slice(0,7)
-  if($('meses').selectedIndex<0) $('meses').selectedIndex=0
+  $('arquivo').hidden=!stats
+  $('linkDia').hidden=stats||sobre
+  $('linkDia').title='Compartilhar link de '+dataBR(dia.value)
+  $('linkDia').setAttribute('aria-label',$('linkDia').title)
+  const principal=document.querySelector('.barra-titulo .compartilhar')
+  if(principal){
+    principal.title=stats?'Compartilhar link do período':sobre?'Compartilhar link do projeto':'Compartilhar link que abre na data de hoje'
+    principal.setAttribute('aria-label',principal.title)
+  }
   const lista=$('lista')
   document.querySelector('.filtros').hidden=true
   if(porAno) return compararAno(dia.value.slice(0,4))
@@ -542,13 +549,13 @@ function desenhar(carregando){
       criar.onclick=async()=>{
         const rotulo=criar.innerHTML
         criar.disabled=true
-        criar.textContent='Preparando card…'
+        criar.textContent='Preparando imagem…'
         try{
           const {abrir}=await import('./cartoes.mjs')
           if(criar.isConnected) abrir(p,data,async alvo=>alvo===data.slice(0,7)?fonte:consultarMes(alvo),hora,semanaInicial)
           semanaInicial=false
         }catch{
-          criar.textContent='Tentar criar card novamente'
+          criar.textContent='Tentar novamente'
           return
         }finally{criar.disabled=false}
         criar.innerHTML=rotulo
@@ -630,28 +637,7 @@ for(const [id,n] of [['antes',-1],['depois',1]]) $(id).onclick=()=>{
   mudar(data.toISOString().slice(0,10))
 }
 busca.oninput=filtro.onchange=()=>mostrar()
-async function arquivo(){
-  try {
-    const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/meses.json',{cache:'no-store'})
-    if(!res.ok) return
-    const meses=await res.json()
-    $('meses').replaceChildren(new Option('Meses disponíveis',''))
-    for(const chave of meses){
-      if(!/^\d{4}-\d{2}$/.test(chave)) continue
-      const nome=new Date(chave+'-01T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})
-      $('meses').add(new Option(nome,chave))
-    }
-    $('meses').value=dia.value.slice(0,7)
-  if($('meses').selectedIndex<0) $('meses').selectedIndex=0
-  }catch{ /* A navegação pelo calendário continua disponível. */ }
-}
-$('meses').onchange=()=>{
-  if(!$('meses').value) return
-  const data=$('meses').value
-  location.href='?data='+data+(data==='2022-10'?'-09':'-01')+'#mensal'
-}
-arquivo()
-setInterval(()=>{anoCarregado=null;arquivo()},300000)
+setInterval(()=>{anoCarregado=null},300000)
 window.onhashchange=()=>{
   semanaInicial=false
   document.querySelector('dialog.cartoes')?.close()

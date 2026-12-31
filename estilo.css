@@ -217,8 +217,11 @@ footer .support:is(:hover,:focus-visible){color:var(--green);text-decoration:und
 .abas .ativa{background:var(--green);color:white}
 .explica{font-size:15px;color:var(--muted);line-height:1.65}
 .mes-titulo{margin:26px 0 16px}
-#arquivo{justify-content:center;margin:28px auto;flex-wrap:wrap;font-weight:650}
-#meses{border:1px solid var(--border);background:white;border-radius:10px;padding:10px;font-size:14px}
+#arquivo{display:block;text-align:center;margin:20px auto;font-size:14px;font-weight:650;text-wrap:balance}
+#linkDia{position:relative;flex:none;gap:0;width:40px;padding:0}
+#linkDia span:not(:empty){position:absolute;right:0;top:105%;padding:6px 10px;background:white;border-radius:9px;color:var(--green);white-space:nowrap;z-index:1}
+@media(max-width:600px){#linkDia{width:36px}.datas label{min-width:0;padding-inline:4px}}
+@media(max-width:365px){.datas label .icon{display:none}.datas label{font-size:11px}}
 #pasta{background:white;border:1px solid var(--border);border-radius:10px;font-size:14px;padding:12px;width:min(410px,100%)}
 .mensal .track{margin-top:7px}
 @media(max-width:430px){.abas a{padding:8px 21px}}
@@ -369,6 +372,7 @@ body:has(.cartoes[open]){overflow:hidden}
 .destaques h2{color:white;margin:3px 0 0;line-height:1.2}
 .destaques .bar small{color:#7de8c9;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
 .destaques button{background:#bff5e4;color:var(--ink);border:0;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:750;flex:none;gap:7px}
+.destaques button .icon{width:17px;height:17px}
 .destaques button:hover{background:white}
 .destaques p{color:#c2dadd;margin:14px 0 0;font-size:14px}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:18px}
@@ -394,7 +398,6 @@ body:has(.cartoes[open]){overflow:hidden}
   .destaques .bar small{font-size:11px}
   .destaques h2{font-size:18px}
   .destaques button{padding:9px 10px;font-size:13px}
-  .destaques button .icon{display:none}
   .trio{margin-top:12px}
   .trio .avatar{width:52px;height:52px}
   .trio b{font-size:14px}

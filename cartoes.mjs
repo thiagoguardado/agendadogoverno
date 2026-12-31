@@ -8,7 +8,8 @@ const tempo=m=>Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')
 const quantidade=n=>n+(n===1?' compromisso':' compromissos')
 const titulo=e=>e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'').trim() || e.titulo || 'Compromisso'
 const site='https://thiagoguardado.github.io/agendadogoverno/'
-const link=(id,dia,semana=false)=>site+'?data='+dia+(semana?'&semana=1':'')+'#'+id
+const link=(id,dia)=>site+'?data='+dia+'#'+id
+export const nomeImagem=sigla=>'Agenda do Governo - '+sigla.replaceAll('/','-')+'.png'
 
 // Janela cronológica. Perto do fim do dia, completar com os itens anteriores.
 export function recorte(compromissos,data,agora,story){
@@ -179,7 +180,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
   dialog.innerHTML=`<div class="bar"><h2 id="tituloCartao">${comparar?'Compartilhar destaques':'Compartilhar agenda'}</h2>
     <button class="fechar" aria-label="Fechar">×</button></div>
     <div class="opcoes">
-      <select aria-label="Conteúdo do card" class="modo">
+      <select aria-label="Conteúdo da imagem" class="modo">
         <option value="dia">Agenda do dia</option><option value="semana">7 dias anteriores</option>
         <option value="destaque">Um compromisso</option>
       </select>
@@ -201,7 +202,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
   const dias=el('.dias')
   if(comparar){
     modo.hidden=true
-    el('.opcoes').style.gridTemplateColumns='1fr'
+    el('.opcoes').hidden=true
   }else{
     modo.value=semanal?'semana':'dia'
     modo.options[2].disabled=!p.compromissos.length
@@ -225,33 +226,30 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
     limpar()
     resultado.hidden=true
     dialog.scrollTop=0
-    const destaque=modo.value==='destaque', sete=modo.value==='semana', story=el('.formato').value==='story'
+    const destaque=modo.value==='destaque', sete=modo.value==='semana', story=!comparar && el('.formato').value==='story'
     escolha.hidden=!destaque
     status.textContent='Preparando imagem…'
     try{
       const [marca,rosto]=await recursos
       if(token!==pedido)return
-      const formato=el('.formato').value
       let arte
       if(comparar){
-        const {periodo,registros,base,nota,rota}=comparacao
+        const {periodo,registros,base,nota}=comparacao
         const descricao=['Mais horas agendadas · '+periodo,base+' · Cobertura parcial',
           ...registros.map(r=>r.nome+' · '+r.sigla+' · '+tempo(r.minutos)+' · '+r.detalhe),
           nota+'Horas em compromissos públicos não medem jornada de trabalho.',
           'Projeto independente · Fonte: e-Agendas da CGU.'].join('\n')
-        const legenda=descricao+'\nVeja a comparação em '+site+'?data='+data+rota
         const blob=await desenhar({comparacao,periodo,story,gerado:brasilia()},marca,rosto)
-        arte={blob,descricao,legenda,nome:'destaques-'+rota.slice(1)+'-'+data}
+        arte={blob,descricao,nome:nomeImagem('Destaques')}
       }else{
         if(sete && !periodoAnterior) periodoAnterior=await semana(p.id,data,consultar)
         if(token!==pedido)return
         if(sete && !periodoAnterior){
-          status.textContent='A semana precisa de sete dias encerrados com coleta válida e cobertura do mesmo titular. Escolha outra data ou use o card do dia.'
+          status.textContent='A semana precisa de sete dias encerrados com coleta válida e cobertura do mesmo titular. Escolha outra data ou a agenda do dia.'
           return
         }
         const {dias:serie,total,minutos}=sete?periodoAnterior:{total:p.compromissos.length,minutos:p.minutos}
         const periodo=sete?dataBR(serie[0].dia)+' a '+dataBR(serie[6].dia):dataBR(data)
-        const url=link(p.id,data,sete)
         const gerado=brasilia()
         const {eventos,antes,depois}=sete || destaque
           ? {eventos:sete?[]:[p.compromissos[escolha.selectedIndex]],antes:0,depois:0}
@@ -262,16 +260,15 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
           ...(depois?[quantidade(depois)+' depois …']:[]),
           ...(serie||[]).map(d=>curta(d.dia)+' · '+tempo(d.minutos)),
           'Projeto independente · Fonte: e-Agendas da CGU. Horas agendadas não medem jornada de trabalho.'].join('\n')
-        const legenda=descricao+'\nVeja a agenda completa em '+url
         const blob=await desenhar({p,data,periodo,dias:serie,total,minutos,eventos,hora,destaque,story,antes,depois,gerado},marca,rosto)
-        arte={blob,descricao,legenda,serie,nome:'agenda-'+p.id+'-'+data+'-'+modo.value}
+        arte={blob,descricao,serie,nome:nomeImagem(p.sigla)}
       }
-      const {blob,descricao,legenda,serie,nome}=arte
+      const {blob,descricao,serie,nome}=arte
       if(token!==pedido)return
       arquivo=URL.createObjectURL(blob)
       el('img').alt=descricao
       el('img').src=arquivo
-      baixar.download=nome+'-'+formato+'.png'
+      baixar.download=nome
       baixar.href=arquivo
       dias.hidden=!sete
       dias.replaceChildren()
@@ -290,9 +287,8 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
       if(!navigator.share || !navigator.canShare || !window.File){
         usarDownload()
       }else{
-        const files=[new File([blob],baixar.download,{type:'image/png'})]
-        const dados={files,text:legenda}
-        if(!navigator.canShare(dados)) delete dados.text
+        // Enviar só a imagem. A descrição fica disponível aos leitores de tela na prévia.
+        const dados={files:[new File([blob],nome,{type:'image/png'})]}
         if(!navigator.canShare(dados)) usarDownload()
         enviar.onclick=async()=>{
           try{await navigator.share(dados)}
