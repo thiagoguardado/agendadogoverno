@@ -152,7 +152,7 @@ footer{align-items:center}
 nav{gap:20px}
 nav a{font-size:14px;gap:5px}
 nav .icon{width:16px}
-.hero .wrap{padding:24px 0 108px}
+.hero .wrap{padding:20px 0 var(--paisagem)}
 h1{max-width:100%;font-size:30px;margin:8px 0 15px}
 .datas{gap:4px}
 .datas label,.datas button,#hoje{padding:0 7px;font-size:12px;height:36px;margin:0}
@@ -195,9 +195,9 @@ h1{max-width:55%}
 .hero:before{background-size:auto 185px;background-position:calc(100% + 85px) bottom;mask-image:linear-gradient(to right,transparent 50%,black 75%)}
 }
 @media(max-width:600px){
-.hero:before{background-size:auto 131px;background-position:calc(100% + 12px) bottom;mask-image:linear-gradient(transparent calc(100% - 131px),black calc(100% - 102px))}
-.hero .wrap{padding-bottom:146px}
-main.wrap{margin-top:-15px}
+.hero{--paisagem:clamp(74px,20vw,92px)}
+.hero:before{top:auto;left:auto;height:var(--paisagem);aspect-ratio:800/290;background-position:right bottom;background-size:contain;mask-image:linear-gradient(transparent,black 22%),linear-gradient(to right,transparent,black 20%);mask-composite:intersect}
+main.wrap{margin-top:-8px}
 h1{max-width:100%}
 }
 
