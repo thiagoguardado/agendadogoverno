@@ -1,10 +1,15 @@
 import {avatar} from './retratos.mjs'
-import {estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
+import {numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const normal = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-const tempo = m => Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')
+function horasVisuais(minutos){
+  const valor=tempo(minutos)
+  if(minutos<6000)return valor
+  const [horas,resto]=valor.split(' h ')
+  return `<span class="horas-longas">${horas}<span> h</span> <span>${resto}</span></span>`
+}
 const regraDuracao = 'Compromissos com duração de 24h ou mais contam só na data inicial e ficam fora da soma de horas.'
 function hora(e) {
   if (e.diaInteiro) return 'Dia inteiro'
@@ -33,10 +38,10 @@ const selo=p=>`<span class="avatar">${avatar(p.id,p.sigla)}</span>`
 const tag = (s,c='') => `<span class="tag ${c}">${s}</span>`
 const tipos = {reuniao:'Reunião',audiencia:'Audiência','evento-publico':'Evento','audiencia-publica':'Audiência pública',afastamento:'Afastamento',viagem:'Viagem','viagem-scdp':'Viagem'}
 const tipo = e => tipos[e.tipo]||'Outro'
-const quantidade = n => n+' '+(n===1?'compromisso':'compromissos')
+const quantidade = n => numero(n)+' '+(n===1?'compromisso':'compromissos')
 const assunto = e => esc(e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'') || tipo(e))
 const metricas = itens => '<div class="metricas">'+itens.map(([v,k,i],n)=>
-  `<div class="metric"><span class="selo c${n}">${icon(i)}</span><div><strong>${v}</strong>${k}</div></div>`).join('')+'</div>'
+  `<div class="metric"><span class="selo c${n}">${icon(i)}</span><div><strong>${typeof v==='number'?numero(v):v}</strong>${k}</div></div>`).join('')+'</div>'
 
 function barraHoras(valor,maximo,total,eventos){
   if(valor>0)return `<div class="track"><div style="width:${100*valor/maximo}%"></div></div>`
@@ -276,7 +281,7 @@ function perfil(p,hoje) {
   return `<article class="perfil"><div class="person">${selo(p)}<div><small>${esc(p.sigla)}</small><h2>${esc(p.orgao)}</h2></div></div>
     <a class="oficial" href="${fonte(p)}">Ver na CGU ${icon('arrow-up-right')}</a></article>
     <div class="detalhes"><aside><article><h3>${icon('activity')} Resumo do dia</h3>
-    <p>Compromissos <b>${p.compromissos.length}</b></p><p>Horas agendadas <b>${tempo(p.minutos)}</b></p>
+    <p>Compromissos <b>${p.compromissos.length}</b></p><p>Horas agendadas <b>${horasVisuais(p.minutos)}</b></p>
     ${hoje||p.erro?'<section>'+destaque(p,hoje)+(atual&&proximo?'<p>Próximo · '+hora(proximo)+'<br>'+assunto(proximo)+'</p>':'')+'</section>':''}
     ${!p.erro && p.coleta?'<button id="criarCartao" aria-haspopup="dialog">'+imagem+' Compartilhar imagem</button>':''}
     <div class="nota">Última coleta válida<br>${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Indisponível'}</div>
@@ -323,7 +328,7 @@ function realcar(itens,periodo){
     <button id="cardDestaques" aria-haspopup="dialog" aria-label="Compartilhar imagem dos destaques">${imagem} Imagem</button></div>
     <div class="trio">${registros.map(p=>`<a href="?data=${p.perfil}#${p.id}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
       ${selo(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.sigla)} · ${p.detalhe}</small>
-      <div class="duracao"><strong>${tempo(p.minutos)}</strong><div class="track"><div style="width:${100*p.minutos/grupo[0].minutos}%"></div></div></div></div>
+      <div class="duracao"><strong>${horasVisuais(p.minutos)}</strong><div class="track"><div style="width:${100*p.minutos/grupo[0].minutos}%"></div></div></div></div>
     </a>`).join('')}</div>
     <p>${nota}${base}. Horas em compromissos públicos não medem jornada de trabalho.</p>
   </article>`)
@@ -365,13 +370,13 @@ async function painelSemana(){
   itens.sort((a,b)=>b.minutos-a.minutos||a.nome.localeCompare(b.nome,'pt-BR'))
   const maior=Math.max(1,itens[0].minutos)
   $('painel').innerHTML=metricas([[itens.length,'Autoridades','users-round'],[itens.reduce((n,p)=>n+p.total,0),'Compromissos','calendar-check-2'],
-    [itens.filter(p=>p.total).length,'Com compromissos','calendar-range'],[tempo(soma(itens)),'Horas agendadas','clock-3']])+abas()+
+    [itens.filter(p=>p.total).length,'Com compromissos','calendar-range'],[horasVisuais(soma(itens)),'Horas agendadas','clock-3']])+abas()+
     `<article class="explica">Sete dias encerrados antes de ${dataBR(data)}. Só entram titulares com coleta válida durante todo o período. ${excluidas?excluidas+' sem cobertura completa. ':''}Horários simultâneos contam uma vez. O Banco Central entra apenas na comparação geral.</article>`
   realcar(itens,periodoSemana(data))
   $('lista').innerHTML='<h2 class="mes-titulo">Todas as autoridades</h2>'+itens.map(p=>
     `<a class="row mensal" href="?data=${p.perfil}#${p.id}"><div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
     <div>${barraHoras(p.minutos,maior,p.total)}</div>
-    <div class="num">${tempo(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')
+    <div class="num">${horasVisuais(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')
   concluir()
 }
 
@@ -381,14 +386,14 @@ function comparativo(agora) {
   const total=validas.reduce((n,p)=>n+p.total,0)
   const sem=validas.reduce((n,p)=>n+p.sem,0)
   $('painel').innerHTML=metricas([[validas.length,'Com dados','users-round'],[total,'Compromissos','calendar-check-2'],
-    [sem,'Dias sem registros','calendar-x-2'],[tempo(soma(validas)),'Horas agendadas','clock-3']])+abas()+
+    [sem,'Dias sem registros','calendar-x-2'],[horasVisuais(soma(validas)),'Horas agendadas','clock-3']])+abas()+
     `<article class="explica">A cobertura histórica é parcial. Em meses de transição, cada titular aparece no seu período. Os totais incluem os dias encerrados antes da última coleta válida de cada autoridade. Para contar dias sem compromissos, consideramos segunda a sexta, inclusive feriados, e excluímos afastamentos de dia inteiro. Cada pessoa conta separadamente. ${regraDuracao} Dias sem registros não indicam ausência de trabalho.</article>`
   realcar(validas.map(p=>({...p,perfil:diaDoPerfil(p,dia.value)})), $('data').textContent)
   const maior=Math.max(1,...validas.map(p=>p.minutos))
   $('lista').innerHTML='<h2 class="mes-titulo">Comparativo mensal</h2>'+pessoas.sort((a,b)=>b.minutos-a.minutos||b.dias-a.dias||a.nome.localeCompare(b.nome)).map(p=>
     `<a class="row mensal" href="?data=${diaDoPerfil(p,dia.value)}#${p.id}"><div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
     <div>${p.dias?`${barraHoras(p.minutos,maior,p.total)}<p>${p.uteis?p.sem+' de '+p.uteis+' dias sem compromissos':'Sem dias elegíveis'}</p>`:tag(p.erro?'Falha na coleta':'Sem dias cobertos')}</div>
-    <div class="num">${p.dias?tempo(p.minutos)+'<p>'+quantidade(p.total)+'</p>':'—'}</div>${icon('chevron-right')}</a>`).join('')
+    <div class="num">${p.dias?horasVisuais(p.minutos)+'<p>'+quantidade(p.total)+'</p>':'—'}</div>${icon('chevron-right')}</a>`).join('')
 }
 
 let anoCarregado, anual, pedidoAno=0
@@ -423,7 +428,7 @@ async function compararAno(ano){
   const opcoes=[...orgaos].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR')).map(([s,n])=>
     `<option value="${esc(s)}" ${pasta===s?'selected':''}>${esc(n)}</option>`).join('')
   $('painel').innerHTML=metricas([[itens.length,'Mandatos','users-round'],[total('total'),'Compromissos','calendar-check-2'],
-    [total('sem'),'Dias sem registros','calendar-x-2'],[tempo(total('minutos')),'Horas agendadas','clock-3']])+abas()+
+    [total('sem'),'Dias sem registros','calendar-x-2'],[horasVisuais(total('minutos')),'Horas agendadas','clock-3']])+abas()+
     `<article class="explica">Cobertura parcial de ${ano} · ${anual.meses} meses no arquivo. ${anual.falhas?anual.falhas+' consultas mensais com falha foram excluídas. ':''}Cada compromisso conta uma vez por titular, mesmo que atravesse dois meses. ${regraDuracao} A média diária divide as horas agendadas por todos os dias cobertos, inclusive fins de semana. Dias sem registros contam de segunda a sexta, exceto afastamentos integrais.</article>`
   if(!pasta)realcar(itens.map(p=>({...p,perfil:p.perfil||p.primeiro})),ano)
   const max=Math.max(1,...itens.map(p=>p.minutos/p.dias))
@@ -433,7 +438,7 @@ async function compararAno(ano){
       <p>${dataCurta(p.primeiro)} a ${dataCurta(p.ultimo)} · ${p.dias} dias cobertos</p></div></div>
       <div><p>${tempo(Math.round(p.minutos/p.dias))} por dia</p>${barraHoras(p.minutos/p.dias,max,p.total)}
       <p>${p.uteis?p.sem+' de '+p.uteis+' dias sem registros':'Sem dias elegíveis'}</p></div>
-      <div class="num">${tempo(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')||'<article>Sem dias encerrados com dados disponíveis.</article>')
+      <div class="num">${horasVisuais(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')||'<article>Sem dias encerrados com dados disponíveis.</article>')
   concluir()
   $('pasta').onchange=e=>{
     const url=new URL(location.href)
@@ -575,7 +580,7 @@ function desenhar(carregando){
   const antigos=hoje?validos.filter(atrasado).length:0
   const indicadores=[[todos.length,'Autoridades','users-round'],[eventos.length,'Compromissos','calendar-check-2'],
     hoje?[validos.filter(ativo).length,'Agendados agora','radio']:[validos.filter(p=>p.compromissos.length).length,'Com compromissos','calendar-range'],
-    [tempo(soma(validos)),'Horas agendadas','clock-3']]
+    [horasVisuais(soma(validos)),'Horas agendadas','clock-3']]
   $('painel').innerHTML=metricas(indicadores)+`<div class="bar nota"><span>${icon('calendar-clock')}${ultima?'Coleta em '+ultima.slice(8,10)+'/'+ultima.slice(5,7)+' às '+ultima.slice(11,16):'Coleta indisponível'}${falhas?' · '+falhas+' falhas':''}</span>
     <a href="#sobre">${icon('circle-help')} ${mes<agora.slice(0,7)?'Cobertura parcial · ':''}Como ler os dados</a></div>`+
     (antigos?`<article class="aviso">${icon('clock-3')} Há ${antigos} agendas com dados de mais de 30 minutos atrás. O destaque de atividade está suspenso para essas agendas.</article>`:'')+

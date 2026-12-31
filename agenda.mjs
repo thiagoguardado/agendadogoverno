@@ -1,3 +1,11 @@
+const formatoBR = new Intl.NumberFormat('pt-BR')
+export const numero = n => formatoBR.format(n)
+export function tempo(minutos) {
+  const horas = Math.floor(minutos / 60)
+  const resto = String(minutos % 60).padStart(2, '0')
+  return horas < 100 ? horas+'h'+resto : numero(horas)+' h '+resto+' min'
+}
+
 export function brasilia(agora = new Date()) {
   const partes = new Intl.DateTimeFormat('sv-SE', {
     timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'medium'

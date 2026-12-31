@@ -1,11 +1,10 @@
 import {avatar} from './retratos.mjs'
-import {brasilia,semana,duracaoExtensa} from './agenda.mjs'
+import {tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs'
 
 export {semana}
 const dataBR=s=>s.split('-').reverse().join('/')
 const curta=s=>dataBR(s).slice(0,5)
-const tempo=m=>Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')
-const quantidade=n=>n+(n===1?' compromisso':' compromissos')
+const quantidade=n=>numero(n)+(n===1?' compromisso':' compromissos')
 const titulo=e=>e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'').trim() || e.titulo || 'Compromisso'
 const site='https://thiagoguardado.github.io/agendadogoverno/'
 const link=(id,dia)=>site+'?data='+dia+'#'+id
@@ -90,9 +89,11 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
       const x=story?268:235
       linhas(r.nome,x,centro-(story?88:60),1016-x,story?48:40,2,azul,800,'Jakarta')
       texto(r.sigla+' · '+r.detalhe,x,centro+19,32,cinza,600,'DM',1016-x)
-      texto(tempo(r.minutos),x,centro+(story?108:87),story?58:50,verde,800,'Jakarta',242)
-      caixa(x+264,centro+(story?78:61),750-x,18,'#d6e5e6',9)
-      caixa(x+264,centro+(story?78:61),(750-x)*r.minutos/registros[0].minutos,18,verde,9)
+      const larguraTempo=registros[0].minutos>=6000?410:242
+      const inicioBarra=x+larguraTempo+22
+      texto(tempo(r.minutos),x,centro+(story?108:87),story?58:50,verde,800,'Jakarta',larguraTempo)
+      caixa(inicioBarra,centro+(story?78:61),1014-inicioBarra,18,'#d6e5e6',9)
+      caixa(inicioBarra,centro+(story?78:61),(1014-inicioBarra)*r.minutos/registros[0].minutos,18,verde,9)
     })
     if(nota)texto(nota,60,1090+extra,29,cinza)
     texto('Horas em compromissos públicos não medem jornada de trabalho.',60,1144+extra,30,azul,650)
