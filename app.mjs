@@ -337,7 +337,7 @@ function realcar(itens,periodo){
     btn.disabled=true
     try{
       const {abrirDestaques}=await import('./cartoes.mjs')
-      if(btn.isConnected)abrirDestaques({registros,periodo,nota,base,data,rota})
+      if(btn.isConnected)abrirDestaques({registros,periodo,nota,data,rota})
     }catch{btn.textContent='Tentar novamente'}
     finally{btn.disabled=false}
   }

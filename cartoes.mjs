@@ -6,6 +6,13 @@ const dataBR=s=>s.split('-').reverse().join('/')
 const curta=s=>dataBR(s).slice(0,5)
 const quantidade=n=>numero(n)+(n===1?' compromisso':' compromissos')
 const titulo=e=>e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'').trim() || e.titulo || 'Compromisso'
+const atalho='abre.ai/agendagov'
+export function dadosImagem(imagem,podeEnviar){
+  const files=[imagem]
+  const comLegenda={files,text:'Agenda do Governo\nhttps://'+atalho}
+  if(podeEnviar(comLegenda))return comLegenda
+  return podeEnviar({files})?{files}:null
+}
 const site='https://thiagoguardado.github.io/agendadogoverno/'
 const link=(id,dia)=>site+'?data='+dia+'#'+id
 export const nomeImagem=sigla=>'Agenda do Governo - '+sigla.replaceAll('/','-')+'.png'
@@ -77,12 +84,11 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
   c.textAlign='left'
 
   if(comparacao){
-    const {registros,nota,base}=comparacao
+    const {registros,nota}=comparacao
     texto('Mais horas agendadas',60,198,68,azul,800,'Jakarta')
-    texto(base+' · Cobertura parcial',60,259,34,cinza,600)
-    const passo=(754+extra)/registros.length
+    const inicio=246, passo=(1058+extra-inicio)/registros.length
     registros.forEach((r,i)=>{
-      const y=304+passo*i, centro=y+passo/2
+      const y=inicio+passo*i, centro=y+passo/2
       caixa(60,y,960,3,'#d6e5e6')
       const tam=story?192:158
       c.drawImage(rosto[i],54,centro-tam/2,tam,tam)
@@ -161,7 +167,7 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
   }
   c.translate(0,extra)
   caixa(60,1180,960,3,'#d6e5e6')
-  texto('abre.ai/agendagov',60,1256,43,verde,800,'Jakarta')
+  texto(atalho,60,1256,43,verde,800,'Jakarta')
   texto('Fonte: e-Agendas • CGU',60,1310,25,cinza,500)
   c.textAlign='right'
   texto('Projeto independente',1020,1253,28,cinza,650)
@@ -235,8 +241,8 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
       if(token!==pedido)return
       let arte
       if(comparar){
-        const {periodo,registros,base,nota}=comparacao
-        const descricao=['Mais horas agendadas · '+periodo,base+' · Cobertura parcial',
+        const {periodo,registros,nota}=comparacao
+        const descricao=['Mais horas agendadas · '+periodo,
           ...registros.map(r=>r.nome+' · '+r.sigla+' · '+tempo(r.minutos)+' · '+r.detalhe),
           nota+'Horas em compromissos públicos não medem jornada de trabalho.',
           'Projeto independente · Fonte: e-Agendas da CGU.'].join('\n')
@@ -285,12 +291,11 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
       }
       enviar.hidden=false
       baixar.hidden=true
-      if(!navigator.share || !navigator.canShare || !window.File){
+      const dados=navigator.share && navigator.canShare && window.File &&
+        dadosImagem(new File([blob],nome,{type:'image/png'}),d=>navigator.canShare(d))
+      if(!dados){
         usarDownload()
       }else{
-        // Enviar só a imagem. A descrição fica disponível aos leitores de tela na prévia.
-        const dados={files:[new File([blob],nome,{type:'image/png'})]}
-        if(!navigator.canShare(dados)) usarDownload()
         enviar.onclick=async()=>{
           try{await navigator.share(dados)}
           catch(e){
