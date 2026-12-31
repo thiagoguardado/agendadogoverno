@@ -126,3 +126,11 @@ export function destaques(itens){
   const empate=ordenados.slice(3).filter(p=>p.minutos===grupo.at(-1).minutos).length
   return {grupo,empate,cobertas:elegiveis.length}
 }
+
+// Zero minutos pode significar que houve registros sem um intervalo calculável.
+export function estadoSemHoras(total,eventos=[]){
+  if(total)return 'Sem duração contabilizada'
+  if(eventos.some(e=>e.tipo==='afastamento'))return 'Afastamento registrado'
+  if(eventos.some(e=>e.tipo==='viagem'||e.tipo==='viagem-scdp'))return 'Viagem registrada'
+  return 'Sem compromissos publicados'
+}

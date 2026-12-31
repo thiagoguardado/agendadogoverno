@@ -121,6 +121,8 @@ time:after{position:absolute;content:'';width:10px;height:10px;border-radius:50%
 .donut strong{background:white;width:72%}
 .track,.track div{height:11px;border-radius:10px;background:#e7f0ef}
 .track div{background:#0e9e84}
+.sem-horas{display:inline-flex;align-items:center;gap:7px;color:#506773;font-size:13px;font-weight:550;line-height:1.35}
+.sem-horas .icon{width:16px;height:16px}
 @media(max-width:1050px){
 .metric{padding:16px 12px;gap:10px;font-size:13px}
 .metricas{gap:10px}

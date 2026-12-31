@@ -1,5 +1,5 @@
 import {avatar} from './retratos.mjs'
-import {csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
+import {estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -37,6 +37,11 @@ const quantidade = n => n+' '+(n===1?'compromisso':'compromissos')
 const assunto = e => esc(e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'') || tipo(e))
 const metricas = itens => '<div class="metricas">'+itens.map(([v,k,i],n)=>
   `<div class="metric"><span class="selo c${n}">${icon(i)}</span><div><strong>${v}</strong>${k}</div></div>`).join('')+'</div>'
+
+function barraHoras(valor,maximo,total,eventos){
+  if(valor>0)return `<div class="track"><div style="width:${100*valor/maximo}%"></div></div>`
+  return `<span class="sem-horas">${icon(total?'clock-3':'calendar-days')}${estadoSemHoras(total,eventos)}</span>`
+}
 
 function destaque(p,hoje) {
   if(p.erro) return tag('Falha na coleta','erro')
@@ -365,7 +370,7 @@ async function painelSemana(){
   realcar(itens,periodoSemana(data))
   $('lista').innerHTML='<h2 class="mes-titulo">Todas as autoridades</h2>'+itens.map(p=>
     `<a class="row mensal" href="?data=${p.perfil}#${p.id}"><div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
-    <div class="track"><div style="width:${p.minutos*100/maior}%"></div></div>
+    <div>${barraHoras(p.minutos,maior,p.total)}</div>
     <div class="num">${tempo(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')
   concluir()
 }
@@ -382,7 +387,7 @@ function comparativo(agora) {
   const maior=Math.max(1,...validas.map(p=>p.minutos))
   $('lista').innerHTML='<h2 class="mes-titulo">Comparativo mensal</h2>'+pessoas.sort((a,b)=>b.minutos-a.minutos||b.dias-a.dias||a.nome.localeCompare(b.nome)).map(p=>
     `<a class="row mensal" href="?data=${diaDoPerfil(p,dia.value)}#${p.id}"><div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
-    <div>${p.dias?`<div class="track"><div style="width:${p.minutos*100/maior}%"></div></div><p>${p.uteis?p.sem+' de '+p.uteis+' dias sem compromissos':'Sem dias elegíveis'}</p>`:tag(p.erro?'Falha na coleta':'Sem dias cobertos')}</div>
+    <div>${p.dias?`${barraHoras(p.minutos,maior,p.total)}<p>${p.uteis?p.sem+' de '+p.uteis+' dias sem compromissos':'Sem dias elegíveis'}</p>`:tag(p.erro?'Falha na coleta':'Sem dias cobertos')}</div>
     <div class="num">${p.dias?tempo(p.minutos)+'<p>'+quantidade(p.total)+'</p>':'—'}</div>${icon('chevron-right')}</a>`).join('')
 }
 
@@ -426,7 +431,7 @@ async function compararAno(ano){
     (itens.map(p=>`<a class="row mensal" href="?data=${p.perfil||p.primeiro}#${p.id}">
       <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p>
       <p>${dataCurta(p.primeiro)} a ${dataCurta(p.ultimo)} · ${p.dias} dias cobertos</p></div></div>
-      <div><p>${tempo(Math.round(p.minutos/p.dias))} por dia</p><div class="track"><div style="width:${100*p.minutos/p.dias/max}%"></div></div>
+      <div><p>${tempo(Math.round(p.minutos/p.dias))} por dia</p>${barraHoras(p.minutos/p.dias,max,p.total)}
       <p>${p.uteis?p.sem+' de '+p.uteis+' dias sem registros':'Sem dias elegíveis'}</p></div>
       <div class="num">${tempo(p.minutos)}<p>${quantidade(p.total)}</p></div>${icon('chevron-right')}</a>`).join('')||'<article>Sem dias encerrados com dados disponíveis.</article>')
   concluir()
@@ -571,12 +576,12 @@ function desenhar(carregando){
   const indicadores=[[todos.length,'Autoridades','users-round'],[eventos.length,'Compromissos','calendar-check-2'],
     hoje?[validos.filter(ativo).length,'Agendados agora','radio']:[validos.filter(p=>p.compromissos.length).length,'Com compromissos','calendar-range'],
     [tempo(soma(validos)),'Horas agendadas','clock-3']]
-  const vazio=!eventos.length&&validos.length&&!antigos
+  const vazio=!eventos.length&&validos.length&&!antigos&&!falhas
   const recente=vazio&&Object.values(dados).filter(p=>!p.erro).flatMap(p=>p.eventos.filter(e=>emExercicio(p,e.inicio.slice(0,10)))).filter(e=>e.id.startsWith('compromisso-')&&e.inicio<dia.value&&e.inicio.startsWith(mes)).map(e=>e.inicio.slice(0,10)).sort().at(-1)
   $('painel').innerHTML=metricas(indicadores)+`<div class="bar nota"><span>${icon('calendar-clock')}${ultima?'Coleta em '+ultima.slice(8,10)+'/'+ultima.slice(5,7)+' às '+ultima.slice(11,16):'Coleta indisponível'}${falhas?' · '+falhas+' falhas':''}</span>
     <a href="#sobre">${icon('circle-help')} ${mes<agora.slice(0,7)?'Cobertura parcial · ':''}Como ler os dados</a></div>`+
     (antigos?`<article class="aviso">${icon('clock-3')} Há ${antigos} agendas com dados de mais de 30 minutos atrás. O destaque de atividade está suspenso para essas agendas.</article>`:'')+
-    (vazio?`<article class="aviso">${icon('calendar-x-2')} Sem compromissos publicados para este dia. ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas()+graficos(eventos):'')
+    (vazio?`<article class="aviso">${icon('calendar-x-2')} ${hoje?'Nenhum compromisso publicado até a última coleta.':'Sem compromissos publicados para este dia.'} ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas()+graficos(eventos):'')
   if(stats)realcar(validos.map(p=>({...p,dias:1,total:p.compromissos.length,perfil:dia.value})),dataBR(dia.value))
   if(!stats && dia.value>='2023-01-01'){
     const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
@@ -594,7 +599,7 @@ function desenhar(carregando){
   $('sub').innerHTML+=' <small>'+resultados.length+'</small>'
   lista.innerHTML=resultados.map(p=>`<a class="row" href="#${p.id}">
     <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
-    <div>${stats&&!p.erro?`<div class="track"><div style="width:${100*p.minutos/max}%"></div></div>`:destaque(p,hoje)}</div>
+    <div>${stats&&!p.erro&&!(hoje&&atrasado(p))?barraHoras(p.minutos,max,p.compromissos.length,p.eventos):destaque(p,hoje)}</div>
     <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
 }
 async function consultarMes(alvo){
