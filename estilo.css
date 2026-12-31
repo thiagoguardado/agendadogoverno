@@ -201,11 +201,13 @@ main.wrap{margin-top:-15px}
 h1{max-width:100%}
 }
 
-.sobre{max-width:850px;margin:auto}
-.sobre article+article{margin-top:20px}
-.sobre article p{line-height:1.65;margin-bottom:0}
-.sobre h3{margin-top:22px;font-size:16px}
-.sobre h3+p{margin-top:5px}
+.sobre{max-width:740px;margin:auto;line-height:1.55}
+.sobre p{margin:0 0 14px}
+.sobre strong{color:var(--ink)}
+.sobre h2{margin:22px 0 8px}
+.sobre details{border-top:1px solid var(--border)}
+.sobre summary{cursor:pointer;padding:13px 0;font-weight:650;color:var(--green)}
+.sobre details p{font-size:15px}
 .sobre a{font-weight:700}
 footer{text-align:center}
 footer a{font-weight:600}
