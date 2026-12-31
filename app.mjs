@@ -494,7 +494,8 @@ function desenhar(carregando){
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(individual?'inicio':stats?'estatisticas':rota)))
   document.querySelector('#relogio span').textContent=agora.slice(11,16)+' · Brasília'
   document.querySelector('.datas').hidden=sobre
-  $('contexto').innerHTML=individual?`<a href="#inicio">${icon('arrow-left')} Todas as agendas</a>`:'Executivo Federal'
+  $('contexto').innerHTML=individual?`<a href="#inicio">${icon('arrow-left')} Todas as agendas</a>`:'Projeto independente'
+  $('slogan').hidden=individual||stats||sobre
   $('titulo').textContent=sobre?'Sobre o projeto':porSemana?'Estatísticas da semana':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
   $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
   dia.setAttribute('aria-label',porSemana?'Dia após o fim da semana':'Data da agenda')

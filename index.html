@@ -7,12 +7,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#103746">
 <title>Agenda do Governo | Agendas públicas de autoridades federais</title>
-<meta name="description" content="Consulte compromissos públicos de ministros e da presidência do Banco Central, explore o histórico desde 2022 e compare agendas por dia, mês e ano.">
+<meta name="description" content="Projeto independente que reúne agendas públicas de ministros e da presidência do Banco Central. Consulte compromissos e compare dados oficiais desde 2022.">
 <meta property="og:site_name" content="Agenda do Governo">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Agenda do Governo | Agendas públicas de autoridades federais">
-<meta property="og:description" content="Acompanhe as agendas do Executivo federal e compare os compromissos publicados por cada gestão.">
+<meta property="og:description" content="De olho no tempo de quem governa. Projeto independente que acompanha as agendas públicas do Executivo federal.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Agenda Gov">
@@ -25,13 +25,13 @@
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Agenda do Governo com ilustração de Brasília ao pôr do sol">
+<meta property="og:image:alt" content="Agenda do Governo · Projeto independente. De olho no tempo de quem governa.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Agenda do Governo | Agendas públicas de autoridades federais">
-<meta name="twitter:description" content="Consulte compromissos públicos de ministros e da presidência do Banco Central, explore o histórico desde 2022 e compare agendas por dia, mês e ano.">
+<meta name="twitter:description" content="Projeto independente que reúne agendas públicas de ministros e da presidência do Banco Central. Consulte compromissos e compare dados oficiais desde 2022.">
 <meta name="twitter:image" content="https://thiagoguardado.github.io/agendadogoverno/cartao.jpg">
-<meta name="twitter:image:alt" content="Agenda do Governo com ilustração de Brasília ao pôr do sol">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Agenda do Governo", "url": "https://thiagoguardado.github.io/agendadogoverno/", "description": "Consulte compromissos públicos de ministros e da presidência do Banco Central, explore o histórico desde 2022 e compare agendas por dia, mês e ano.", "inLanguage": "pt-BR", "image": "https://thiagoguardado.github.io/agendadogoverno/cartao.jpg"}</script>
+<meta name="twitter:image:alt" content="Agenda do Governo · Projeto independente. De olho no tempo de quem governa.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Agenda do Governo", "url": "https://thiagoguardado.github.io/agendadogoverno/", "description": "Projeto independente que reúne agendas públicas de ministros e da presidência do Banco Central. Consulte compromissos e compare dados oficiais desde 2022.", "inLanguage": "pt-BR", "image": "https://thiagoguardado.github.io/agendadogoverno/cartao.jpg"}</script>
 <link rel="icon" href="marca.svg">
 <link rel="stylesheet" href="estilo.css">
 <meta name="referrer" content="strict-origin">
@@ -43,8 +43,9 @@
 <span id="relogio" data-icon="clock-3"><span></span></span>
 </div></header>
 <div class="hero"><div class="wrap">
-<div class="barra-titulo"><div class="eyebrow" id="contexto">Executivo federal</div></div>
+<div class="barra-titulo"><div class="eyebrow" id="contexto">Projeto independente</div></div>
 <h1 id="titulo">Agendas públicas</h1>
+<p id="slogan">De olho no tempo de quem governa.</p>
 <div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button></div>
 </div></div>
 <main class="wrap">
@@ -64,15 +65,17 @@
   <a href="#inicio" class="logo"><img src="marca.svg" alt="" width="28" height="28">Agenda do Governo</a>
   <div>Um projeto de <a href="https://thiagoguardado.com.br/" aria-label="Portfólio de @thiagoguardado">@thiagoguardado</a> · <a href="https://eagendas.cgu.gov.br/">e-Agendas ↗</a></div>
   <a class="support" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.8 13A5.8 5.8 0 0 1 12 4.8 5.8 5.8 0 0 1 20.2 13Z"/></svg><span>Foi útil? Apoie meu trabalho</span></a>
+  <p class="independencia">Projeto independente, sem vínculo com órgãos governamentais. Dados obtidos de fontes públicas oficiais.</p>
 </footer><details class="privacidade"><summary>Privacidade</summary><p>A busca acontece no navegador. Os termos pesquisados ficam fora das estatísticas. Os compromissos públicos vêm do e-Agendas da CGU.</p><p>O Cloudflare Web Analytics mede visitas e desempenho sem cookies de rastreamento. A Cloudflare recebe o domínio, o caminho da página e os tempos de carregamento. Respeitamos Global Privacy Control e Do Not Track. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Política de privacidade da Cloudflare ↗</a></p></details>
 </main>
 <template id="projeto">
   <div class="sobre">
       <article>
-        <h2>Dos bots do Twitter ao portal</h2>
+        <h2>De olho no tempo de quem governa.</h2>
+        <p>O Agenda do Governo é um projeto independente, sem vínculo com órgãos governamentais. A fonte é o <a href="https://eagendas.cgu.gov.br/">e-Agendas da Controladoria-Geral da União ↗</a>.</p>
+        <h3>Dos bots do Twitter ao portal</h3>
         <p>Em abril de 2021, o Agenda do Governo começou com bots no Twitter. Todos os dias, eles consultavam os sites de alguns ministérios e publicavam os compromissos dos ministros. Como cada pasta organizava a agenda de um jeito, cada site exigia uma forma diferente de coletar os dados.</p>
         <p>Hoje, o Agenda do Governo reúne em um só lugar os horários divulgados pelas autoridades federais. Você pode acompanhar o que está previsto para agora, consultar dias anteriores e comparar as agendas.</p>
-        <p>O projeto é independente e não tem vínculo com o governo. A fonte é o <a href="https://eagendas.cgu.gov.br/">e-Agendas da Controladoria-Geral da União ↗</a>.</p>
       </article>
       <article>
         <h2>Como ler os dados</h2>

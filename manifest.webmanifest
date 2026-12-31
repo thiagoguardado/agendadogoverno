@@ -1,6 +1,7 @@
 {
   "id": "./",
   "name": "Agenda do Governo",
+  "description": "De olho no tempo de quem governa. Projeto independente que acompanha as agendas públicas do Executivo federal.",
   "short_name": "Agenda Gov",
   "lang": "pt-BR",
   "start_url": "./",
