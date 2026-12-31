@@ -42,8 +42,12 @@ function ligar(botao,fixarDia){
     try {
       await navigator.clipboard.writeText(url)
       texto.textContent = 'Link copiado!'
+      texto.classList.add('copiado')
       clearTimeout(timer)
-      timer = setTimeout(() => { texto.textContent = original }, 2400)
+      timer = setTimeout(() => {
+        texto.textContent = original
+        texto.classList.remove('copiado')
+      }, 2400)
     } catch {
       window.prompt('Copie o link para compartilhar', url)
     }

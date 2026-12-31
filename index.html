@@ -38,14 +38,16 @@
 </head>
 <body>
 <header><div class="wrap bar">
-<a class="logo" href="#inicio"><img src="marca.svg" alt="" width="43" height="43"><span>Agenda <em>do Governo</em></span></a>
+<a class="logo" href="#inicio"><img src="marca.svg" alt="" width="43" height="43"><span>Agenda <em>do Governo</em><small id="slogan">De olho no tempo de quem governa.</small></span></a>
 <nav><a href="#inicio" data-icon="calendar-days">Agendas</a><a href="#estatisticas" data-icon="chart-no-axes-column">Estatísticas</a><a href="#sobre" data-icon="info">Sobre</a></nav>
 <span id="relogio" data-icon="clock-3"><span></span></span>
 </div></header>
 <div class="hero"><div class="wrap">
-<div class="barra-titulo"><div class="eyebrow" id="contexto">Projeto independente</div></div>
+<div class="barra-titulo cabecalho">
+<div class="eyebrow" id="contexto" hidden><a href="#inicio" data-icon="arrow-left">Todas as agendas</a></div>
 <h1 id="titulo">Agendas públicas</h1>
-<p id="slogan">De olho no tempo de quem governa.</p>
+</div>
+<p id="cobertura">Esfera federal <span>·</span> Poder Executivo</p>
 <div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button>
 <button id="linkDia" hidden aria-label="Compartilhar link desta data" title="Compartilhar link desta data"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span role="status"></span></button></div>
 </div></div>
@@ -71,7 +73,7 @@
 <template id="projeto">
   <div class="sobre">
       <article>
-        <h2>De olho no tempo de quem governa.</h2>
+        <h2>Quem faz o Agenda do Governo</h2>
         <p>O Agenda do Governo é um projeto independente, sem vínculo com órgãos governamentais. A fonte é o <a href="https://eagendas.cgu.gov.br/">e-Agendas da Controladoria-Geral da União ↗</a>.</p>
         <h3>Dos bots do Twitter ao portal</h3>
         <p>Em abril de 2021, o Agenda do Governo começou com bots no Twitter. Todos os dias, eles consultavam os sites de alguns ministérios e publicavam os compromissos dos ministros. Como cada pasta organizava a agenda de um jeito, cada site exigia uma forma diferente de coletar os dados.</p>
@@ -80,7 +82,7 @@
       <article>
         <h2>Como ler os dados</h2>
         <h3>Quem aparece no portal?</h3>
-        <p>Acompanhamos uma seleção de titulares do Executivo federal. O portal consulta diariamente o e-Agendas para identificar os titulares das pastas acompanhadas. Se houver dúvida, mantém o último cadastro confirmado.</p>
+        <p>A cobertura se limita ao governo federal. Acompanhamos as agendas dos ministros e da presidência do Banco Central. Estados e municípios ficam fora desta consulta. O portal consulta diariamente o e-Agendas para identificar os titulares das pastas acompanhadas. Se houver dúvida, mantém o último cadastro confirmado.</p>
         <p>Os retratos e símbolos são ilustrações do projeto. O símbolo identifica o órgão e permanece quando muda o titular. Até o novo retrato ficar pronto, mostramos apenas o símbolo.</p>
         <p>A agenda do presidente do Banco Central tem cobertura desde janeiro de 2025. Em janeiro de 2025, o e-Agendas só retornou viagens para esse cargo. Os primeiros compromissos encontrados são de fevereiro.</p>
         <p>A agenda do presidente da República pode ser consultada no <a href="https://www.gov.br/planalto/pt-br">portal do Planalto ↗</a>, na seção de agenda presidencial. A Presidência e a Procuradoria-Geral da República ainda não têm coleta automática no portal e ficam fora dos indicadores, inclusive dos dias sem registros.</p>

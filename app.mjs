@@ -500,8 +500,8 @@ function desenhar(carregando){
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(individual?'inicio':stats?'estatisticas':rota)))
   document.querySelector('#relogio span').textContent=agora.slice(11,16)+' · Brasília'
   document.querySelector('.datas').hidden=sobre
-  $('contexto').innerHTML=individual?`<a href="#inicio">${icon('arrow-left')} Todas as agendas</a>`:'Projeto independente'
-  $('slogan').hidden=individual||stats||sobre
+  $('contexto').hidden=!individual
+  $('cobertura').hidden=sobre
   $('titulo').textContent=sobre?'Sobre o projeto':porSemana?'Estatísticas da semana':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
   $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
   dia.setAttribute('aria-label',porSemana?'Dia após o fim da semana':'Data da agenda')
@@ -576,18 +576,11 @@ function desenhar(carregando){
   const indicadores=[[todos.length,'Autoridades','users-round'],[eventos.length,'Compromissos','calendar-check-2'],
     hoje?[validos.filter(ativo).length,'Agendados agora','radio']:[validos.filter(p=>p.compromissos.length).length,'Com compromissos','calendar-range'],
     [tempo(soma(validos)),'Horas agendadas','clock-3']]
-  const vazio=!eventos.length&&validos.length&&!antigos&&!falhas
-  const recente=vazio&&Object.values(dados).filter(p=>!p.erro).flatMap(p=>p.eventos.filter(e=>emExercicio(p,e.inicio.slice(0,10)))).filter(e=>e.id.startsWith('compromisso-')&&e.inicio<dia.value&&e.inicio.startsWith(mes)).map(e=>e.inicio.slice(0,10)).sort().at(-1)
   $('painel').innerHTML=metricas(indicadores)+`<div class="bar nota"><span>${icon('calendar-clock')}${ultima?'Coleta em '+ultima.slice(8,10)+'/'+ultima.slice(5,7)+' às '+ultima.slice(11,16):'Coleta indisponível'}${falhas?' · '+falhas+' falhas':''}</span>
     <a href="#sobre">${icon('circle-help')} ${mes<agora.slice(0,7)?'Cobertura parcial · ':''}Como ler os dados</a></div>`+
     (antigos?`<article class="aviso">${icon('clock-3')} Há ${antigos} agendas com dados de mais de 30 minutos atrás. O destaque de atividade está suspenso para essas agendas.</article>`:'')+
-    (vazio?`<article class="aviso">${icon('calendar-x-2')} ${hoje?'Nenhum compromisso publicado até a última coleta.':'Sem compromissos publicados para este dia.'} ${recente?`<a href="?data=${recente}#${rota}">Ver ${recente.slice(8)}/${recente.slice(5,7)} ${icon('arrow-right')}</a>`:''}</article>`:'')+(stats?abas()+graficos(eventos):'')
+    (stats?abas()+graficos(eventos):'')
   if(stats)realcar(validos.map(p=>({...p,dias:1,total:p.compromissos.length,perfil:dia.value})),dataBR(dia.value))
-  if(!stats && dia.value>='2023-01-01'){
-    const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
-    $('painel').insertAdjacentHTML('beforeend',`<a class="presidencia" href="${planalto}" target="_blank" rel="noopener noreferrer">
-      ${icon('landmark')}<span>Agenda do presidente da República<small>Escolha a data no Planalto · Fora dos totais</small></span>${icon('arrow-up-right')}</a>`)
-  }
   $('sub').textContent=stats?'Horas por autoridade':'Autoridades'
   document.querySelector('.filtros').hidden=false
   filtro.options[1].disabled=!hoje
@@ -601,6 +594,10 @@ function desenhar(carregando){
     <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
     <div>${stats&&!p.erro&&!(hoje&&atrasado(p))?barraHoras(p.minutos,max,p.compromissos.length,p.eventos):destaque(p,hoje)}</div>
     <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
+  if(!stats && dia.value>='2023-01-01' && !busca.value.trim() && !filtro.value){
+    const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
+    lista.insertAdjacentHTML('beforeend',`<p class="presidencia"><a href="${planalto}" target="_blank" rel="noopener noreferrer">Agenda do presidente no Planalto ${icon('arrow-up-right')}</a> <span>Consulta externa · Fora dos totais</span></p>`)
+  }
 }
 async function consultarMes(alvo){
   const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})

@@ -24,8 +24,10 @@ nav a.on{color:var(--green);border-color:#0aa886}
 .eyebrow:has(a):before{display:none}
 h1,h2,h3,.metric strong,.num,.donut{font-family:var(--display);margin:0;font-weight:800;letter-spacing:-.04em}
 h1{font-size:clamp(34px,3.6vw,52px);line-height:1.15;margin:9px 0 25px;max-width:61%;text-wrap:balance;text-shadow:0 2px 12px #143e4b66}
-#titulo:has(+ #slogan:not([hidden])){margin-bottom:6px}
-#slogan{margin:0 0 18px;font-size:clamp(15px,1.6vw,19px);color:#d5f6ef;font-weight:500}
+#slogan{display:block;font:500 clamp(10px,1.4vw,13px)/1.4 DM,system-ui,sans-serif;letter-spacing:0;color:var(--muted);margin-top:2px}
+#cobertura{margin:6px 0 18px;font-size:15px;color:#d5f6ef}
+#cobertura span{margin:0 4px;color:#ffce55;font-weight:900}
+#contexto a{display:inline-flex;gap:6px;align-items:center}
 footer .independencia{margin:0;font-size:13px;line-height:1.55;width:100%}
 h2{font-size:24px}
 h3{font-size:18px;letter-spacing:-.02em}
@@ -54,11 +56,10 @@ main.wrap{position:relative;margin-top:-49px}
 .nota{font-size:13px;color:var(--muted);margin:17px 0 30px}
 .nota span,.nota a{gap:7px}
 .nota .icon,.oficial .icon{width:16px;height:16px}
-.nota a,.oficial,.aviso a{font-weight:700}
-.presidencia{display:flex;align-items:center;gap:14px;padding:14px 18px;background:white;border:1px solid var(--border);border-radius:16px;font:750 15px var(--display)}
-.presidencia small{display:block;color:var(--muted);font:400 13px DM,system-ui,sans-serif;margin-top:4px}
-.presidencia .icon:last-child{margin-left:auto}
-.presidencia:hover{border-color:var(--green)}
+.nota a,.oficial{font-weight:700}
+.presidencia{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 14px;margin:24px 0 0;color:var(--muted);font-size:13px}
+.presidencia a{display:inline-flex;align-items:center;gap:4px;font-weight:650;padding:6px 0}
+.presidencia .icon{width:15px;height:15px}
 .filtros{margin:26px 0 17px}
 h2 small{font:700 14px DM;vertical-align:middle;color:var(--green);background:#d9f1eb;padding:4px 9px;border-radius:10px}
 .fields label{height:44px;border:1px solid #d4e0e3;background:white;border-radius:11px;padding:0 13px;gap:7px;color:var(--muted);font-size:14px}
@@ -82,7 +83,6 @@ p{margin:5px 0 0;color:var(--muted);font:400 14px/1.45 DM;letter-spacing:0}
 article{padding:26px}
 article p{font-size:16px;margin:15px 0;max-width:85ch}
 .aviso{padding:17px 22px;background:#e5f5f0;border-color:#cce8e0;font-size:15px}
-.aviso a{margin-left:auto}
 footer{margin:42px 0;padding-top:24px;border-top:1px solid var(--border);color:var(--muted);font-size:14px}
 footer .logo{font-size:16px}
 .perfil .selo{width:62px;height:62px}
@@ -165,7 +165,6 @@ h1{max-width:100%;font-size:30px;margin:8px 0 15px}
 .metricas{gap:7px}
 .nota{font-size:11px;margin:12px 0 19px;flex-wrap:wrap;gap:6px}
 .aviso{display:block;padding:12px;font-size:14px}
-.aviso a{display:block;margin-top:6px}
 .fields{flex-direction:column;align-items:stretch;gap:8px}
 .fields input,.fields select{width:100%}
 h2{font-size:20px}
@@ -318,12 +317,12 @@ footer .support:is(:hover,:focus-visible){color:var(--green);text-decoration:und
 @keyframes surgir{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){
   .consultando:before{animation:girar .8s linear infinite}
-  .row,.evento,.abas a,nav a,button,.periodos a,.presidencia,.abrir-ficha{transition:transform .18s ease-out,background-color .18s,border-color .18s,color .18s,box-shadow .18s}
+  .row,.evento,.abas a,nav a,button,.periodos a,.abrir-ficha{transition:transform .18s ease-out,background-color .18s,border-color .18s,color .18s,box-shadow .18s}
   .row:active,button:active,.abas a:active,.periodos a:active{transform:scale(.985)}
   .acervo{animation:surgir .2s ease-out}
   ::view-transition-group(*){animation-duration:.24s;animation-timing-function:ease-out}
   ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
-  @media(hover:hover){.row:hover,.presidencia:hover{transform:translateY(-2px)}}
+  @media(hover:hover){.row:hover{transform:translateY(-2px)}}
   @supports (interpolate-size:allow-keywords) and selector(details::details-content){
     details::details-content{interpolate-size:allow-keywords;height:0;opacity:0;overflow:clip;transition:height .22s ease-out,opacity .18s,content-visibility .22s allow-discrete}
     details[open]::details-content{height:auto;opacity:1}
@@ -405,4 +404,22 @@ body:has(.cartoes[open]){overflow:hidden}
   .trio b{font-size:14px}
   .trio small,.destaques p{font-size:12px}
   .duracao strong{font-size:18px}
+}
+
+.barra-titulo.cabecalho{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.cabecalho .compartilhar{grid-area:1/2}
+#titulo{margin:0;max-width:70%;overflow-wrap:anywhere}
+#contexto:not([hidden]) + #titulo{grid-column:1/-1;max-width:60%}
+@media(max-width:600px){
+  #titulo,#contexto:not([hidden]) + #titulo{max-width:100%}
+  #titulo{font-size:clamp(24px,7.2vw,30px)}
+  #cobertura{font-size:14px}
+  .cabecalho .compartilhar{position:relative;width:40px;height:40px;justify-content:center;padding:0}
+  .cabecalho .compartilhar .icon{width:19px;height:19px}
+  .cabecalho .compartilhar .copiado{position:absolute;right:0;top:100%;z-index:2;white-space:nowrap;padding:6px 10px;border-radius:8px;background:white;color:var(--green)}
+  .cabecalho .compartilhar span:not(.copiado){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-width:355px){
+  header .logo{font-size:15px}
+  #relogio{font-size:11px}
 }
