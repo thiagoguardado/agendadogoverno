@@ -31,13 +31,18 @@ export function resumo(p, dia, agora) {
   // União dos intervalos, limitada ao dia selecionado.
   const base = Date.parse(dia)
   const minuto = s => (instante(s)-base)/60000
+  const faixas=[]
   let minutos = 0, ultimo = 0
-  for (const e of intervalos) {
+  for (const e of intervalos.sort((a,b)=>instante(a.inicio)-instante(b.inicio))) {
     const fim = Math.min(1440,minuto(e.fim))
-    minutos += Math.max(0,fim-Math.max(ultimo,minuto(e.inicio)))
+    const inicio=Math.max(0,minuto(e.inicio))
+    if(fim<=inicio)continue
+    if(faixas.length && inicio<=ultimo)faixas.at(-1)[1]=Math.max(ultimo,fim)
+    else faixas.push([inicio,fim])
+    minutos += Math.max(0,fim-Math.max(ultimo,inicio))
     ultimo = Math.max(ultimo,fim)
   }
-  return {...p,eventos,compromissos,atuais,proximos,minutos:Math.round(minutos)}
+  return {...p,eventos,compromissos,atuais,proximos,faixas,minutos:Math.round(minutos)}
 }
 
 // Considera apenas dias encerrados e já alcançados pela última coleta válida.
@@ -46,11 +51,13 @@ export function mensal(p, mes, agora) {
   const fim = new Date(Date.parse(mes+'-01') + 32*86400000)
   fim.setUTCDate(0)
   let minutos=0, sem=0, uteis=0, dias=0
+  const serie=Array(fim.getUTCDate()).fill(null)
   const ids=new Set()
   if (!p.erro) for(let n=1;n<=fim.getUTCDate();n++){
     const data=mes+'-'+String(n).padStart(2,'0')
     if(!emExercicio(p,data) || data>=limite) continue
     const r=resumo(p,data,agora)
+    serie[n-1]=r.minutos
     dias++
     minutos+=r.minutos
     r.compromissos.forEach(e=>ids.add(e.id))
@@ -59,7 +66,7 @@ export function mensal(p, mes, agora) {
     uteis++
     if(!r.compromissos.length) sem++
   }
-  return {...p,minutos,sem,uteis,dias,total:ids.size}
+  return {...p,minutos,sem,uteis,dias,serie,total:ids.size}
 }
 
 export const emExercicio = (p,dia) =>
@@ -120,12 +127,12 @@ export async function compararSemana(data,consultar,agora=brasilia()){
   for(const p of pessoas){
     const r=await semana(p.id,data,m=>meses.get(m),agora)
     if(r)itens.push({id:p.id,nome:p.nome,orgao:p.orgao,sigla:p.sigla,minutos:r.minutos,
-      dias:7,total:r.total,perfil:r.dias.find(d=>d.total)?.dia||fim})
+      dias:7,serie:r.dias.map(d=>d.minutos),total:r.total,perfil:r.dias.find(d=>d.total)?.dia||fim})
   }
   return {itens,inicio,fim,excluidas:pessoas.length-itens.length}
 }
 
-// Empates têm o mesmo comprimento de barra. O nome só ordena a exibição.
+// O nome só desempata a ordem de exibição.
 export function destaques(itens){
   const elegiveis=itens.filter(p=>p.sigla!=='BCB'&&!p.erro&&p.dias>0)
   const ordenados=elegiveis.filter(p=>p.minutos>0)
@@ -141,4 +148,26 @@ export function estadoSemHoras(total,eventos=[]){
   if(eventos.some(e=>e.tipo==='afastamento'))return 'Afastamento registrado'
   if(eventos.some(e=>e.tipo==='viagem'||e.tipo==='viagem-scdp'))return 'Viagem registrada'
   return 'Sem compromissos publicados'
+}
+
+// Geometria comum ao portal e à imagem compartilhada, em unidades de 240 × 24.
+export const escala = itens => Math.max(1,...itens.map(p=>Math.max(0,...(p.serie||[]))))
+
+export function tracos(p,maximo){
+  const retas=[]
+  if(p.faixas){
+    if(!p.faixas.length)return retas
+    retas.push([0,10,240,4,'#dfedeb'])
+    for(const [a,b] of p.faixas)retas.push([a/6,8,Math.max(1,(b-a)/6),8,'#349a88'])
+    if(p.marcaAgora!=null)retas.push([Math.min(238,p.marcaAgora/6),3,2,18,'#e9a523'])
+  }else if(p.serie){
+    const pico=Math.max(...p.serie), passo=240/p.serie.length
+    p.serie.forEach((v,i)=>{
+      if(v==null)return
+      const altura=v?Math.max(3,24*v/maximo):2
+      retas.push([i*passo+passo*.12,24-altura,passo*.76,altura,
+        !v?'#d7e5e5':v===pico?'#268879':'#85bfb4'])
+    })
+  }
+  return retas
 }

@@ -1,6 +1,6 @@
 import {site,base} from './portal.mjs'
 import {avatar} from './retratos.mjs'
-import {tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs'
+import {tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs'
 
 export {semana}
 const dataBR=s=>s.split('-').reverse().join('/')
@@ -98,8 +98,11 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
       const larguraTempo=registros[0].minutos>=6000?410:242
       const inicioBarra=x+larguraTempo+22
       texto(tempo(r.minutos),x,centro+(story?108:87),story?58:50,verde,800,'Jakarta',larguraTempo)
-      caixa(inicioBarra,centro+(story?78:61),1014-inicioBarra,18,'#d6e5e6',9)
-      caixa(inicioBarra,centro+(story?78:61),(1014-inicioBarra)*r.minutos/registros[0].minutos,18,verde,9)
+      const largura=(1014-inicioBarra)/240
+      const base=centro+(story?108:87)
+      for(const [a,b,w,h,cor] of tracos(r,r.maximo)){
+        caixa(inicioBarra+a*largura,base+(b-24)*2,w*largura,h*2,cor,Math.min(5,w*largura/2))
+      }
     })
     if(nota)texto(nota,60,1090+extra,29,cinza)
     texto('Horas em compromissos públicos não medem jornada de trabalho.',60,1144+extra,30,azul,650)

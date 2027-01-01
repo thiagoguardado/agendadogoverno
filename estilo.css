@@ -132,8 +132,6 @@ time:after{position:absolute;content:'';width:10px;height:10px;border-radius:50%
 .donut,.donut strong{display:grid;place-items:center;border-radius:50%;aspect-ratio:1}
 .donut{width:40%;max-width:155px;font-size:25px}
 .donut strong{background:white;width:72%}
-.track,.track div{height:11px;border-radius:10px;background:#e7f0ef}
-.track div{background:#0e9e84}
 .sem-horas{display:inline-flex;align-items:center;gap:7px;color:#506773;font-size:13px;font-weight:550;line-height:1.35}
 .sem-horas .icon{width:16px;height:16px}
 @media(max-width:1050px){
@@ -258,7 +256,6 @@ footer a{font-weight:600}
 }
 
 #pasta{background:white;border:1px solid var(--border);border-radius:10px;font-size:14px;padding:12px;width:min(410px,100%)}
-.mensal .track{margin-top:7px}
 @media(max-width:430px){.abas a{padding:8px 21px}}
 .acervo article>p:first-child{margin-top:0}
 .acervo ul{padding:0;list-style:none}
@@ -424,8 +421,6 @@ body:has(.cartoes[open]){overflow:hidden}
 .trio small{display:block;color:#496774;margin:5px 0;font-size:13px}
 .duracao{display:flex;align-items:center;gap:10px}
 .duracao strong{min-width:4.9em;font:800 21px var(--display);font-variant-numeric:tabular-nums;color:var(--green)}
-.duracao .track{flex:1}
-.duracao .track,.duracao .track div{height:7px}
 @media(max-width:1020px){
   .trio{grid-template-columns:1fr;gap:8px}
   .destaques{padding:16px}
@@ -614,3 +609,40 @@ a.achado:hover strong,.achado a:hover{color:var(--green)}
 .explorar .cobertura-busca{font-size:14px;margin-bottom:8px}
 .achado .participante{justify-self:start;color:#006451;background:#e2f6f0;font-size:14px;font-weight:650;padding:5px 10px;border-radius:9px}
 .reserva{padding:12px 5%;background:#fff0cb;color:var(--ink);text-align:center;font-size:14px}
+
+/* A mesma escala por período na lista e nos destaques. */
+.mini{display:block;width:100%;height:21px;min-width:0}
+.agenda-dia .mini{margin-top:7px;max-width:360px}
+.duracao .mini{flex:1;height:18px}
+.duracao strong,.duracao:has(.horas-longas) strong{min-width:0;flex:none}
+.estat{--tamanho:25px;grid-template-columns:minmax(0,1.6fr) 170px minmax(0,1fr) 20px;row-gap:3px}
+.estat .person,.estat>.icon{grid-row:1/3}
+.estat>.icon{grid-column:4}
+.row.estat>.num{grid-area:1/2;text-align:left;color:var(--green);font-size:var(--tamanho);line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.estat .serie{grid-area:1/3;min-width:0}
+.estat .mini{position:relative;top:calc(var(--tamanho)*.42 - 10.5px)}
+.estat .resumo-horas{grid-area:2/2/3/4;font-size:13px;margin:0}
+details.explica{margin:12px 0 20px;font-size:14px}
+.explica summary{cursor:pointer;color:var(--green);font-weight:650}
+@media(max-width:860px){
+  .row.estat{--tamanho:clamp(19px,5.6vw,24px);grid-template-columns:minmax(max-content,42%) minmax(0,1fr);column-gap:12px}
+  .estat .person{grid-area:1/1/2/3;margin-bottom:7px}
+  .row.estat>.num{grid-area:2/1}
+  .estat .serie{grid-area:2/2}
+  .estat .resumo-horas{grid-area:3/1/4/3;font-size:12px}
+  .estat>.icon{display:none}
+  .agenda-dia .mini{max-width:none}
+}
+@media(max-width:600px){
+  .row.agenda-dia>div:nth-child(2){grid-column:1/-1}
+  .row.agenda-dia .person{grid-column:1}
+  .agenda-dia .num{grid-area:1/2}
+  .agenda-dia .person{min-width:0;overflow-wrap:anywhere}
+  .agenda-dia .num p{font-size:11px}
+  .duracao{gap:7px}
+}
+@media(max-width:365px){
+  .row.agenda-dia .person{grid-column:1/-1}
+  .agenda-dia .num{grid-area:3/1/4/3;display:flex;gap:8px;align-items:baseline}
+  .agenda-dia .num p{margin:0}
+}
