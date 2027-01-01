@@ -1,7 +1,7 @@
 import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
 import {historicoPublico,intervalo as intervaloConsulta,atualizarFaixa,economia,conferirLimite,caminho,consultarFicha,criarConsultaMensal} from './portal.mjs'
 import {avatar} from './retratos.mjs'
-import {escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=periodos2'
+import {diaSemana,escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=semana3'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 function horasVisuais(minutos){
@@ -307,8 +307,10 @@ function desenharGraficos(titulo,valores,contagem,rotulo,passo){
   const max=Math.max(...valores,1)
   const barras=valores.map((n,i)=>{
     const nome=rotulo(i), descricao=n==null?'Sem dados':quantidade(n)
-    return `<div tabindex="0" class="${n==null?'lacuna':''}" aria-label="${nome}, ${descricao}" data-tip="${nome} · ${n??'Sem dados'}">
-      <i style="height:${100*n/max}%" class="${n===max?'pico':''}"></i><small>${i%passo||passo===5&&i>valores.length-3?'':nome}</small></div>`
+    const semana=valores.length===7?diaSemana(anterior(dia.value,7-i)):''
+    const legendaDia=semana?`<span>${semana.slice(0,3)}</span>`:''
+    return `<div tabindex="0" class="${n==null?'lacuna':''}" aria-label="${semana?semana+', ':''}${nome}, ${descricao}" data-tip="${nome} · ${n??'Sem dados'}">
+      <i style="height:${100*n/max}%" class="${n===max?'pico':''}"></i><small>${i%passo||passo===5&&i>valores.length-3?'':nome}${legendaDia}</small></div>`
   }).join('')
   const cores=['#109981','#25556a','#f7bd4d','#7799cc','#bd7eac']
   let total=0
@@ -345,7 +347,7 @@ function realcar(itens,periodo){
   btn.onclick=async()=>{
     btn.disabled=true
     try{
-      const {abrirDestaques}=await import('./cartoes.mjs')
+      const {abrirDestaques}=await import('./cartoes.mjs?v=semana3')
       if(btn.isConnected)abrirDestaques({registros,periodo,data,rota})
     }catch{btn.textContent='Tentar novamente'}
     finally{btn.disabled=false}
@@ -578,7 +580,7 @@ function desenhar(carregando){
         criar.disabled=true
         criar.textContent='Preparando imagem…'
         try{
-          const {abrir}=await import('./cartoes.mjs')
+          const {abrir}=await import('./cartoes.mjs?v=semana3')
           if(criar.isConnected) abrir(p,data,async alvo=>alvo===data.slice(0,7)?fonte:consultarMes(alvo),hora,semanaInicial)
           semanaInicial=false
         }catch{

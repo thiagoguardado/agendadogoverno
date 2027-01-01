@@ -128,6 +128,9 @@ export async function semana(id,data,consultar,agora=brasilia()){
   return {dias,minutos,...dist.resultado()}
 }
 
+const diasSemana=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado']
+export const diaSemana=data=>diasSemana[new Date(data).getUTCDay()]
+
 export const anterior=(data,n)=>new Date(Date.parse(data)-n*86400000).toISOString().slice(0,10)
 
 export async function compararSemana(data,consultar,agora=brasilia()){

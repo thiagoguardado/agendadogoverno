@@ -1,6 +1,6 @@
 import {site,base} from './portal.mjs'
 import {avatar} from './retratos.mjs'
-import {tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs?v=periodos2'
+import {diaSemana,tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs?v=semana3'
 
 export {semana}
 const dataBR=s=>s.split('-').reverse().join('/')
@@ -163,9 +163,12 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
         const h=max?Math.round(210*minutos/max):0
         caixa(x,base-h-5,110,h+5,minutos?verde:'#c4d7da',12)
         texto(tempo(minutos),x,base-h-23,31,minutos?verde:cinza,750,'DM',113)
-        texto(curta(dia),x+9,base+54,32,cinza)
+        c.textAlign='center'
+        texto(curta(dia),x+55,base+48,32,cinza)
+        texto(diaSemana(dia).slice(0,3),x+55,base+84,29,cinza,500)
+        c.textAlign='left'
       })
-      fim=base+54
+      fim=base+84
     }else if(destaque){
       texto(hora(eventos[0]),60,divisor+94,58,verde,800,'Jakarta',955)
       fim=linhas(titulo(eventos[0]),60,divisor+180,953,52,10)
@@ -306,7 +309,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
           ...(antes?['… '+quantidade(antes)+' antes']:[]),
           ...eventos.map(e=>hora(e)+' · '+titulo(e)),
           ...(depois?[quantidade(depois)+' depois …']:[]),
-          ...(serie||[]).map(d=>curta(d.dia)+' · '+tempo(d.minutos)),
+          ...(serie||[]).map(d=>diaSemana(d.dia)+' '+curta(d.dia)+' · '+tempo(d.minutos)),
           'Fonte: e-Agendas da CGU. Horas agendadas não medem jornada de trabalho.'].join('\n')
         const blob=await desenhar({p,data,periodo,dias:serie,total,minutos,eventos,hora,destaque,grafico,antes,depois,gerado},marca,rosto)
         arte={blob,descricao,serie,nome:nomeImagem(p.sigla)}
@@ -324,6 +327,9 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
         const a=document.createElement('a')
         a.href=link(p.id,d.dia)
         a.textContent=curta(d.dia)
+        const rotulo=document.createElement('span')
+        rotulo.textContent=diaSemana(d.dia).slice(0,3)
+        a.append(rotulo)
         dias.append(a)
       }
       function usarDownload(){
