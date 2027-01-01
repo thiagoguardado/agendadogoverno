@@ -1,4 +1,4 @@
-name: Atualizar Agenda do Governo
+name: Atualizar Hora Pública
 on:
   workflow_dispatch:
   push:
@@ -30,6 +30,7 @@ jobs:
             origem=https://horapublica.com.br
           fi
           grep -Fq "<link rel=\"canonical\" href=\"${origem}/\">" site/index.html
+          sed -i "1s/^# .*/# Hora Pública/" publicado/README.md
           sed -i "s|](https://thiagoguardado.github.io/[^)]*)|](${origem}/)|g" publicado/README.md
           rsync -a --delete --exclude='.git' --exclude='/CNAME' --exclude='README.md' site/ publicado/
       - name: Sincronizar a branch de publicação
