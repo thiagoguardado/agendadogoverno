@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "Hora Pública",
-  "description": "De olho no tempo de quem governa. Projeto independente que acompanha as agendas públicas do Executivo federal.",
+  "description": "De olho no tempo de quem governa. Consulte agendas de ministros, busque participantes e acompanhe mudanças nos compromissos públicos.",
   "short_name": "Hora Pública",
   "lang": "pt-BR",
   "start_url": "./",
@@ -27,6 +27,83 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "news",
+    "reference"
+  ],
+  "screenshots": [
+    {
+      "src": "pwa-agendas.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Agendas das autoridades federais em 15 de dezembro de 2026"
+    },
+    {
+      "src": "pwa-estatisticas.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Horas agendadas e compromissos por autoridade em dezembro de 2026"
+    },
+    {
+      "src": "pwa-desktop.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Agendas e filtros por autoridade no computador"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Agendas de hoje",
+      "url": "./#inicio",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Buscar compromissos",
+      "url": "./buscar/",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Favoritos",
+      "url": "./minha-agenda/",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Estatísticas",
+      "url": "./#estatisticas",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
     }
   ]
 }
