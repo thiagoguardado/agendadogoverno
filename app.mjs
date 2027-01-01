@@ -110,7 +110,7 @@ function historico(p,grupo){
   const painel={el,chave,criado:Date.now(),coleta:p.coleta,erro:p.erro,
     filtrar:anterior?.filtrar??false,limite:anterior?.limite??6}
   painelHistorico=painel
-  fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json',{signal:AbortSignal.timeout(15000)}).then(async r=>{
+  fetch('https://horapublica.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json',{signal:AbortSignal.timeout(15000)}).then(async r=>{
     if(!r.ok) throw Error()
     const h=await r.json()
     if(h.id!==p.id||h.mes!==periodo||!Array.isArray(h.itens)) throw Error()
@@ -208,7 +208,7 @@ function ligarFicha(el,chave=el.dataset.ficha,renderizar=conteudoFicha){
     alvo.textContent='Consultando o e-Agendas…'
     const altura=alvo.offsetHeight
     try{
-      const r=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/compromissos/'+chave+'.json',{signal:AbortSignal.timeout(12000)})
+      const r=await fetch('https://horapublica.thiagoguardado.workers.dev/api/compromissos/'+chave+'.json',{signal:AbortSignal.timeout(12000)})
       if(!r.ok) throw Error()
       alvo.innerHTML=renderizar(await r.json())
       validade=Date.now()+600000
@@ -403,7 +403,7 @@ async function compararAno(ano){
   if(ano!==anoCarregado){
     if(tela!==chaveTela()) esperar('Carregando o ano…')
     try {
-      const resposta=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache',signal:AbortSignal.timeout(20000)})
+      const resposta=await fetch('https://horapublica.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache',signal:AbortSignal.timeout(20000)})
       if(!resposta.ok) throw Error()
       const resumo=await resposta.json()
       if(token!==pedidoAno || location.hash!=='#anual') return
@@ -605,7 +605,7 @@ function desenhar(carregando){
   }
 }
 async function consultarMes(alvo){
-  const res=await fetch('https://agenda-do-governo.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
+  const res=await fetch('https://horapublica.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
   if(!res.ok) throw Error()
   return res.json()
 }
