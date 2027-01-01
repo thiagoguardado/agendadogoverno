@@ -1,9 +1,9 @@
+import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
+import {caminho} from './portal.mjs'
 import {avatar} from './retratos.mjs'
 import {numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
-const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const normal = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 function horasVisuais(minutos){
   const valor=tempo(minutos)
   if(minutos<6000)return valor
@@ -11,12 +11,6 @@ function horasVisuais(minutos){
   return `<span class="horas-longas">${horas}<span> h</span> <span>${resto}</span></span>`
 }
 const regraDuracao = 'Compromissos com duração de 24h ou mais contam só na data inicial e ficam fora da soma de horas.'
-function hora(e) {
-  if (e.diaInteiro) return 'Dia inteiro'
-  const variosDias = e.fim && e.inicio.slice(0,10) !== e.fim.slice(0,10)
-  const formatar = s => (variosDias ? s.slice(8,10)+'/'+s.slice(5,7)+' ' : '') + s.slice(11,16)
-  return formatar(e.inicio) + (e.fim ? ' – '+formatar(e.fim) : '') + (duracaoExtensa(e) ? ' · Fora da soma (24h ou mais)' : '')
-}
 const soma = lista => lista.reduce((n,p)=>n+p.minutos,0)
 const fonte = p => 'https://eagendas.cgu.gov.br/agenda/'+p.id+'/calendario'
 const atrasado = p => p.erro || !p.coleta || Date.now()-Date.parse(p.coleta)>1800000
@@ -36,7 +30,6 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afte
 const imagem='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>'
 const selo=p=>`<span class="avatar">${avatar(p.id,p.sigla)}</span>`
 const tag = (s,c='') => `<span class="tag ${c}">${s}</span>`
-const tipos = {reuniao:'Reunião',audiencia:'Audiência','evento-publico':'Evento','audiencia-publica':'Audiência pública',afastamento:'Afastamento',viagem:'Viagem','viagem-scdp':'Viagem'}
 const tipo = e => tipos[e.tipo]||'Outro'
 const quantidade = n => numero(n)+' '+(n===1?'compromisso':'compromissos')
 const assunto = e => esc(e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'') || tipo(e))
@@ -161,36 +154,6 @@ function historico(p,grupo){
   }).finally(()=>estado.classList.remove('consultando'))
 }
 
-function legivel(s){
-  if(!s || s!==s.toLocaleUpperCase('pt-BR')) return s
-  return s.split(' ').map((palavra,i)=>{
-    if(i && /^(DE|DA|DO|DAS|DOS|E|EM|PARA|COM|NA|NO)$/.test(palavra)) return palavra.toLowerCase()
-    if(palavra.length<=2) return palavra
-    return palavra.slice(0,1)+palavra.slice(1).toLocaleLowerCase('pt-BR')
-  }).join(' ')
-}
-
-function conteudoFicha(f){
-  const bloco=(rotulo,conteudo)=>conteudo?`<div class="campo"><strong>${rotulo}</strong>${conteudo}</div>`:''
-  const linha=(nome,valor)=>valor?bloco(nome,'<p>'+esc(valor)+'</p>'):''
-  // Em audiências, deixe os representantes externos visíveis antes da lista da pasta.
-  const pessoas=[...f.participantes].sort((a,b)=>Number(a.grupo==='Agente público')-Number(b.grupo==='Agente público'))
-  const lista=pessoas.map(p=>`<div class="convidado"><b>${esc(legivel(p.nome))}</b>
-    <p>${esc(p.grupo)}${p.cargo?' · '+esc(p.cargo):''}</p>
-    ${p.representando?'<p>Representa '+esc(p.representando)+'</p>':''}</div>`)
-  const demais=lista.length>3?`<details class="demais"><summary><span>Ver mais ${lista.length-3}</span><span>Mostrar menos</span></summary>${lista.slice(3).join('')}</details>`:''
-  return linha(icon('map')+' Local',f.local)+linha('Pauta',f.pauta)+linha('Objetivos',f.objetivos.join(' · '))+
-    (lista.length?bloco(icon('users-round')+' Participantes informados ('+lista.length+')',lista.slice(0,3).join('')+demais):'')+
-    datasOficiais(f) ||
-    '<p>Sem informações adicionais na ficha pública.</p>'
-}
-
-function datasOficiais(f){
-  const datas=[f.publicado && 'Publicação na CGU em '+f.publicado,
-    f.atualizado && f.atualizado!==f.publicado && 'Última atualização na CGU em '+f.atualizado].filter(Boolean)
-  return datas.length?'<p class="carimbo">'+datas.map(esc).join('<br>')+'</p>':''
-}
-
 function datasHistorico(f){
   const datas=datasOficiais(f)
   if(!datas) return '<p>A ficha atual não informa datas válidas.</p>'
@@ -198,7 +161,7 @@ function datasHistorico(f){
     '<p>A última atualização pode corresponder a outra mudança.</p>':'')
 }
 
-function ligarFicha(el,chave=el.dataset.ficha,renderizar=conteudoFicha){
+function ligarFicha(el,chave=el.dataset.ficha,renderizar=f=>conteudoFicha(f,icon)){
   const alvo=el.querySelector('.conteudo-ficha')
   let carregando=false,validade=0
   async function carregar(){
@@ -274,11 +237,13 @@ function perfil(p,hoje) {
     const cartao=id?`<details class="ficha" data-ficha="${p.id}/${id}">
         <summary class="evento">${titulo}<span class="abrir-ficha">${icon('chevron-right')}</span></summary>
         <div class="dados-ficha"><div class="conteudo-ficha" role="status"></div>
+        <a class="ver-evento" href="${caminho(p.id,id)}">Ver e compartilhar compromisso →</a>
         <a href="https://eagendas.cgu.gov.br/agenda/${p.id}/compromisso/${id}" target="_blank" rel="noopener noreferrer">Ver ficha na CGU ${icon('arrow-up-right')}</a></div>
       </details>`:`<a href="${esc(e.url)}" class="evento">${titulo}${icon('arrow-up-right')}</a>`
     return `<li class="${emCurso?'curso':''}"><time>${hora(e)}</time>${cartao}</li>`
   }).join('')
   return `<article class="perfil"><div class="person">${selo(p)}<div><small>${esc(p.sigla)}</small><h2>${esc(p.orgao)}</h2></div></div>
+    <a href="minha-agenda/?seguir=${p.id}">Acompanhar</a>
     <a class="oficial" href="${fonte(p)}">Ver na CGU ${icon('arrow-up-right')}</a></article>
     <div class="detalhes"><aside><article><h3>${icon('activity')} Resumo do dia</h3>
     <p>Compromissos <b>${p.compromissos.length}</b></p><p>Horas agendadas <b>${horasVisuais(p.minutos)}</b></p>
@@ -502,7 +467,12 @@ function mostrar(carregando=false){
 function desenhar(carregando){
   const rota=location.hash.slice(1)||'inicio', porMes=rota==='mensal', porAno=rota==='anual', porSemana=rota==='semanal', stats=porSemana||porAno||porMes||rota==='estatisticas', sobre=rota==='sobre'
   const individual=/^\d+$/.test(rota), agora=brasilia(), hoje=dia.value===agora.slice(0,10)
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(individual?'inicio':stats?'estatisticas':rota)))
+  const destino='#'+(individual?'inicio':stats?'estatisticas':rota)
+  for(const a of document.querySelectorAll('nav a')){
+    a.classList.toggle('on',a.hash===destino)
+    if(a.hash===destino) a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  }
   document.querySelector('#relogio span').textContent=agora.slice(11,16)+' · Brasília'
   document.querySelector('.datas').hidden=sobre
   $('contexto').hidden=!individual
@@ -514,7 +484,7 @@ function desenhar(carregando){
   if(porMes) $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
   if(porAno) $('data').textContent=dia.value.slice(0,4)
   const nome=individual && mes===dia.value.slice(0,7) && dados?.[rota]?.nome
-  document.title=(nome||$('titulo').textContent)+(sobre?'':' · '+$('data').textContent)+' | Agenda do Governo'
+  document.title=(nome||$('titulo').textContent)+(sobre?'':' · '+$('data').textContent)+' | Hora Pública'
   $('antes').setAttribute('aria-label',porSemana?'Semana anterior':porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
   $('depois').setAttribute('aria-label',porSemana?'Semana seguinte':porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
   if(!porAno&&!porSemana) $('painel').innerHTML=''
@@ -599,6 +569,7 @@ function desenhar(carregando){
     <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
     <div>${stats&&!p.erro&&!(hoje&&atrasado(p))?barraHoras(p.minutos,max,p.compromissos.length,p.eventos):destaque(p,hoje)}</div>
     <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
+  if(busca.value.trim())lista.insertAdjacentHTML('afterbegin','<p><a href="buscar/">Buscar participantes em todo o acervo →</a></p>')
   if(!stats && dia.value>='2023-01-01' && !busca.value.trim() && !filtro.value){
     const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
     lista.insertAdjacentHTML('beforeend',`<p class="presidencia"><a href="${planalto}" target="_blank" rel="noopener noreferrer">Agenda do presidente no Planalto ${icon('arrow-up-right')}</a> <span>Consulta externa · Fora dos totais</span></p>`)

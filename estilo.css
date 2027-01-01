@@ -13,7 +13,6 @@ a:hover{color:#04997e}
 header{background:white}
 .logo{font:800 21px var(--display);color:var(--ink);letter-spacing:-.9px}
 .logo em{font-style:normal;color:var(--green)}
-nav{gap:32px}
 nav a{color:var(--muted);font-weight:650;font-size:15px;padding:27px 3px 23px;gap:8px;border-bottom:4px solid transparent}
 nav a.on{color:var(--green);border-color:#0aa886}
 #relogio{font-size:14px;gap:7px;font-weight:600}
@@ -126,15 +125,11 @@ time:after{position:absolute;content:'';width:10px;height:10px;border-radius:50%
 @media(max-width:1050px){
 .metric{padding:16px 12px;gap:10px;font-size:13px}
 .metricas{gap:10px}
-nav{gap:15px}
 .row{gap:14px;padding:18px}
 .detalhes{grid-template-columns:34% 1fr;gap:18px}
 article{padding:18px}
 }
 @media(max-width:860px){
-header .bar{flex-wrap:wrap;padding-top:15px}
-nav{order:3;width:100%;justify-content:center;gap:30px}
-nav a{padding:8px 0 12px}
 .metricas{grid-template-columns:1fr 1fr}
 .filtros,.detalhes,footer{display:flex;align-items:stretch;flex-direction:column}
 .fields label:first-child,.fields input{flex:1}
@@ -149,9 +144,6 @@ footer{align-items:center}
 .logo img{width:34px;height:34px}
 #relogio{font-size:12px}
 #relogio .icon{display:none}
-nav{gap:20px}
-nav a{font-size:14px;gap:5px}
-nav .icon{width:16px}
 .hero .wrap{padding:20px 0 var(--paisagem)}
 h1{max-width:100%;font-size:30px;margin:8px 0 15px}
 .datas{gap:4px}
@@ -439,3 +431,88 @@ body:has(.cartoes[open]){overflow:hidden}
 @media(max-width:370px){
   .metricas:has(.horas-longas) .metric{gap:4px;padding:10px 7px}
 }
+
+/* Navegação e consultas */
+header nav{gap:clamp(12px,1.5vw,23px)}
+header nav a{justify-content:center;padding:21px 0 17px;gap:6px;font-size:14px}
+header nav a:before{content:"";width:28px;height:28px;background:url(navegacao.svg) no-repeat 0 50% / 500% 100%}
+header nav a:nth-child(2):before{background-position-x:25%}
+header nav a:nth-child(3):before{background-position-x:50%}
+header nav a:nth-child(4):before{background-position-x:75%}
+header nav a:nth-child(5):before{background-position-x:100%}
+@media(max-width:1140px){
+  header .bar{flex-wrap:wrap;padding-top:14px;row-gap:8px}
+  header nav{order:3;width:100%;justify-content:center;gap:3vw}
+  header nav a{padding:10px 0}
+}
+@media(max-width:760px){
+  html{
+    --margem-nav:clamp(14px,4vw,24px);
+    --base-nav:max(16px,env(safe-area-inset-bottom,0px));
+    --espaco-nav:calc(76px + var(--base-nav));
+    scroll-padding-bottom:var(--espaco-nav)
+  }
+  body{padding-bottom:var(--espaco-nav)}
+  header .bar{padding-block:14px}
+  header nav{position:fixed;z-index:20;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -4px 18px #1037460d;
+    border-top:1px solid var(--border);display:grid;grid-template-columns:.94fr .82fr 1fr 1.16fr 1.08fr;gap:0;
+    padding:0 max(var(--margem-nav),env(safe-area-inset-right,0px)) var(--base-nav) max(var(--margem-nav),env(safe-area-inset-left,0px))}
+  header nav a{position:relative;isolation:isolate;flex-direction:column;border:0;gap:4px;padding:9px 0 5px;
+    color:var(--ink);font-size:clamp(11px,3.15vw,13px);line-height:1.3;font-weight:650;letter-spacing:-.02em}
+  header nav a:before{width:30px;height:30px}
+  header nav a.on{color:var(--green);font-weight:800}
+  header nav a.on:after{content:"";position:absolute;z-index:-1;top:7px;height:34px;width:min(54px,94%);background:#d9f6ec;border-radius:18px}
+}
+.ver-evento{display:block;padding:8px 0 14px}
+.perfil>a{font-weight:700}
+.faixa{background:var(--ink) url(brasilia.svg) no-repeat right bottom / auto 100%;color:white;padding:32px 0 48px}
+.faixa h1{margin:0 0 10px;font-size:clamp(26px,4vw,38px);max-width:none}
+.faixa p{color:#d1eee9;max-width:48ch;margin:0}
+.faixa .wrap,main.explorar{max-width:880px}
+#painelNovo,#resultados,.explorar section{border:0;padding:0;margin:0}
+.cartoes .modo[hidden]+.formato{grid-column:1/-1}
+#favoritos button span{font-size:20px}
+main.explorar{margin-top:-18px;overflow-wrap:anywhere}
+.explorar fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px;border:none;padding:0;margin:0;min-width:0}
+.explorar #painelNovo>form,.achado{display:grid;gap:6px;background:white;border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 4px 14px #10374605}
+.explorar label{display:grid;gap:6px;font-size:14px;min-width:0;font-weight:650;color:var(--muted)}
+.explorar .inteira{grid-column:1/-1}
+.explorar :is(select,input){width:100%;max-width:100%;height:46px;font-size:16px;color:var(--ink);border:1px solid #c6d6dc;border-radius:10px;padding:0 10px;background:white}
+.explorar input[type=date]{appearance:none;text-align:left}
+.explorar button{justify-content:center;border-radius:12px;min-height:46px;padding:10px 16px;color:white;font-weight:700;background:var(--green);line-height:1.3}
+.explorar .leve,#favoritos button{color:var(--green);background:#e2f6f0}
+.explorar button:hover{filter:brightness(.95)}
+.explorar fieldset:disabled{opacity:.7}
+.explorar button:disabled{cursor:wait}
+.explorar p,#resultados,#estadoNovo{color:var(--muted)}
+#estadoNovo:empty{margin:0}
+#resultados{margin-top:20px}
+#resultados h2{color:var(--ink);font-size:22px;margin:26px 0 12px}
+.achado{margin:12px 0;color:var(--muted);font-size:15px}
+a.achado:hover{border-color:var(--green)}
+.achado small,.unico .person+p{color:var(--green);font-weight:700}
+.achado strong,.achado a{font:750 18px/1.4 var(--display);color:var(--ink);letter-spacing:-.03em}
+a.achado:hover strong,.achado a:hover{color:var(--green)}
+.explorar .person{font-weight:750;font-size:17px;line-height:1.35;color:var(--ink)}
+.explorar .person+.person{margin-top:16px}
+.explorar .person small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
+.explorar :is(.acoes,#favoritos){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font-weight:700}
+.explorar details{border-top:1px solid var(--border);margin-top:18px;padding:14px 0 0}
+.explorar summary{cursor:pointer;font-weight:700;color:var(--green)}
+.explorar .conteudo-ficha{border-top:1px solid var(--border);margin:20px 0;padding-top:16px}
+.explorar .conteudo-ficha p{margin:4px 0}
+.explorar .unico h2{font-size:clamp(21px,3vw,28px);line-height:1.35}
+@media(max-width:1100px){.faixa{background-size:auto 66%}}
+@media(max-width:960px){.faixa{background-image:none;padding:22px 0 36px}}
+@media(max-width:600px){
+  .explorar #painelNovo>form,.achado{padding:16px}
+  .explorar fieldset{gap:12px}
+  .explorar label:has(select),.explorar fieldset button{grid-column:1/-1}
+  .explorar input[type=date]{padding:0 4px}
+  .explorar article p,.faixa p{font-size:15px}
+  .achado strong,.achado a{font-size:16px}
+}
+@media(max-width:355px){.explorar label{grid-column:1/-1}}
+#estadoNovo{scroll-margin-top:18px}
+.explorar .cobertura-busca{font-size:14px;margin-bottom:8px}
+.achado .participante{justify-self:start;color:#006451;background:#e2f6f0;font-size:14px;font-weight:650;padding:5px 10px;border-radius:9px}

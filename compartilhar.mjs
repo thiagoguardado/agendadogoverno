@@ -1,4 +1,9 @@
+import {base,site} from './portal.mjs'
 import {avatar} from './retratos.mjs'
+export function paginaPublica(raiz, caminho, dominio=site){
+  const rota=caminho.slice(raiz.length)
+  return caminho.startsWith(raiz)&&rota.startsWith('arquivo/') ? dominio+rota : dominio
+}
 export function destino(base, atual, dia, fixarDia=false) {
   const url = new URL(base)
   if (!dia) return url.href
@@ -12,6 +17,7 @@ export function destino(base, atual, dia, fixarDia=false) {
 }
 
 function instalar(barra) {
+  if(!barra)return
   const botao = document.createElement('button')
   botao.className = 'compartilhar'
   botao.type = 'button'
@@ -27,12 +33,12 @@ function ligar(botao,fixarDia){
   const original=texto.textContent
   let timer
   botao.onclick = async () => {
-    const base = document.querySelector('link[rel=canonical]')?.href || location.origin + location.pathname
-    const url = destino(base, new URL(location.href), document.querySelector('#dia')?.value,fixarDia)
+    const pagina = paginaPublica(base.pathname,location.pathname)
+    const url = destino(pagina, new URL(location.href), document.querySelector('#dia')?.value,fixarDia)
     if (navigator.share) {
       try {
         const semData=!new URL(url).searchParams.has('data') && document.querySelector('#dia')
-        const title=semData ? (/^#\d+$/.test(location.hash)?document.querySelector('#titulo').textContent+' · Agenda do Governo':'Agenda do Governo') : document.title
+        const title=semData ? (/^#\d+$/.test(location.hash)?document.querySelector('#titulo').textContent+' · Hora Pública':'Hora Pública') : document.title
         await navigator.share({title,url})
         return
       } catch (erro) {

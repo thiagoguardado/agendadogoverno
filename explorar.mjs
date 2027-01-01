@@ -1,0 +1,373 @@
+import {api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
+import {esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs'
+import {brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs'
+import {avatar} from './retratos.mjs'
+
+const $=id=>document.getElementById(id)
+const painel=$('painelNovo'), estado=$('estadoNovo'), resultados=$('resultados')
+const {secao,chave}=document.querySelector('main').dataset
+const parametros=new URLSearchParams(location.search)
+const agora=brasilia(), hoje=agora.slice(0,10), atual=hoje.slice(0,7)
+const data=s=>s.slice(0,10).split('-').reverse().join('/')
+const quando=e=>data(e.inicio)+' · '+hora({...e,id:'compromisso-1'})
+const endereco=(i,n)=>new URL(caminho(i,n),base).href
+const agenda=(i,dia)=>base+'?data='+dia+'#'+i
+const rosto=p=>'<span class="avatar">'+avatar(p.id,p.sigla)+'</span>'
+const opcoes=itens=>itens.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('')
+const ordenar=(a,b)=>a[1].localeCompare(b[1],'pt-BR')
+const cache=new Map()
+let pessoas,lista,meses,orgaos,cobertura
+async function ler(url){
+  const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
+  if(!r.ok)throw Error()
+  return r.json()
+}
+function calendario(mes){
+  if(cache.size>=3&&!cache.has(mes))cache.delete(cache.keys().next().value)
+  if(!cache.has(mes))cache.set(mes,ler(api+mes+'.json').catch(e=>{cache.delete(mes);throw e}))
+  return cache.get(mes)
+}
+async function lotes(itens,executar){
+  let indice=0
+  async function consumir(){
+    while(indice<itens.length)await executar(itens[indice++])
+  }
+  await Promise.all([consumir(),consumir(),consumir()])
+}
+function filtros(){
+  return `<label>Órgão<select name="orgao"><option value="">Todos os órgãos</option>${opcoes(orgaos)}</select></label>
+  <label>Autoridade<select name="autoridade"><option value="">Todas as autoridades</option>${opcoes(lista.map(p=>[p.id,p.nome+' · '+p.sigla]))}</select></label>`
+}
+function ligar(form,executar){
+  const {orgao,autoridade}=form.elements
+  orgao.onchange=()=>{
+    autoridade.value=''
+    for(const o of autoridade.options)o.hidden=!!(o.value&&orgao.value&&pessoas[o.value].orgao_id!==+orgao.value)
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    const valores=Object.fromEntries(new FormData(form))
+    resultados.replaceChildren()
+    form.querySelector('fieldset').disabled=true
+    try{await executar(valores)}
+    catch{estado.textContent='Consulta indisponível. Tente novamente.'}
+    finally{form.querySelector('fieldset').disabled=false}
+  }
+}
+function paginar(alvo,itens,renderizar){
+  let pos=0
+  const mais=document.createElement('button')
+  mais.textContent='Mostrar mais'
+  function mostrar(){
+    mais.remove()
+    alvo.insertAdjacentHTML('beforeend',itens.slice(pos,pos+15).map(renderizar).join(''))
+    pos+=15
+    if(pos<itens.length)alvo.append(mais)
+  }
+  mais.onclick=mostrar
+  mostrar()
+}
+function linha([i,n,inicio,fim,diaInteiro,tipo,titulo,nome]){
+  const p=pessoas[i]
+  return `<a class="achado" href="${endereco(i,n)}">
+    <small>${esc(quando({inicio,fim,diaInteiro}))} · ${esc(tipos[tipo]||'Compromisso')}</small>
+    <strong>${esc(titulo||'Compromisso')}</strong>${esc(p.nome)} · ${esc(p.sigla)}
+    ${nome?'<span class="participante">Participante · '+esc(legivel(nome))+'</span>':''}</a>`
+}
+function linhas(dados,mes){
+  const itens=[]
+  for(const p of Object.values(dados)){
+    if(p.erro||!pessoas[p.id])continue
+    for(const e of p.eventos){
+      if(/^compromisso-[1-9]\d{0,9}$/.test(e.id)&&e.tipo!=='donativo'&&e.inicio.startsWith(mes)&&emExercicio(p,e.inicio.slice(0,10)))
+        itens.push([p.id,+e.id.slice(12),e.inicio,e.fim,e.diaInteiro,e.tipo,e.titulo])
+    }
+  }
+  return itens
+}
+function buscar(){
+  const ultimo=cobertura.at(-1)
+  const periodo=ultimo?ultimo.slice(5)+'/'+ultimo.slice(0,4):'período indisponível'
+  painel.innerHTML=`<form><fieldset>
+    <label class="inteira">Assunto ou participante<input type="search" name="termo" placeholder="Digite um tema ou nome" maxlength="150"></label>
+    <label class="inteira">Pesquisar em<select name="campo"><option value="">Títulos e participantes</option><option value="pessoas">Somente participantes</option><option value="titulos">Somente títulos</option></select></label>
+    <label>De<input type="date" name="de" min="2022-10-09"></label>
+    <label>Até<input type="date" name="ate" min="2022-10-09"></label>
+    ${filtros()}
+    <label>Tipo<select name="tipo"><option value="">Todos os tipos</option>${opcoes(Object.entries(tipos).slice(0,4))}</select></label>
+    <button>Buscar</button>
+  </fieldset></form>
+  <p class="cobertura-busca">Sem datas, a busca inclui todo o acervo. Nomes informados pela CGU até ${periodo}, com cobertura parcial. A lista não confirma presença. Pode haver homônimos.</p>
+  <a href="${base}arquivo/">Explorar arquivo histórico →</a>`
+  ligar(painel.querySelector('form'),async f=>{
+    if(f.de&&f.ate&&f.de>f.ate){estado.textContent='A data inicial precisa vir antes da final.';return}
+    const termo=f.termo.trim()
+    if(!termo&&f.campo==='pessoas'){estado.textContent='Digite o nome de um participante.';return}
+    const selecionados=meses.filter(m=>(!f.de||m>=f.de.slice(0,7))&&(!f.ate||m<=f.ate.slice(0,7)))
+    const combina=pesquisa(termo)
+    const buscarNomes=termo&&f.campo!=='titulos'
+    const encontrados=new Map(), pendentes=[]
+    let erros=0,feitos=0,semFicha=0
+    const progresso=()=>estado.textContent=`Buscando em ${feitos} de ${selecionados.length} meses…`
+    progresso()
+    function conferir(r,participantes){
+      const nome=participantes.find(combina)
+      if(nome||(f.campo!=='pessoas'&&combina(r[6]))){
+        const id=r[0]+'/'+r[1]
+        if(!encontrados.has(id)||nome)encontrados.set(id,[...r,nome])
+      }
+    }
+    await lotes(selecionados,async mes=>{
+      try{
+        let itens
+        if(mes===atual){
+          const dados=await calendario(mes)
+          if(Object.values(dados).some(p=>p.erro))erros++
+          itens=linhas(dados,mes)
+        }else itens=await ler(base+'indice/'+mes+'.json')
+        const filtrados=filtrar(itens,pessoas,f)
+        let nomes=[],refs={}
+        if(buscarNomes&&filtrados.length&&cobertura.includes(mes)){
+          try{[nomes,refs]=await ler(base+'indice/nomes-'+mes+'.json')}
+          catch{erros++}
+        }
+        for(const r of filtrados){
+          const ids=refs[r[0]+'/'+r[1]]
+          if(buscarNomes&&!ids)pendentes.push(r)
+          conferir(r,ids?ids.map(i=>nomes[i]):[])
+        }
+      }catch{erros++}
+      feitos++
+      progresso()
+    })
+    if(pendentes.length&&pendentes.length<=15){
+      estado.textContent='Conferindo participantes nas fichas da CGU…'
+      await lotes(pendentes,async r=>{
+        try{
+          const ficha=await ler(api+'compromissos/'+r[0]+'/'+r[1]+'.json')
+          const nomes=ficha.participantes.map(p=>p.nome)
+          if(!nomes.length)semFicha++
+          conferir(r,nomes)
+        }catch{semFicha++}
+      })
+    }else semFicha=pendentes.length
+    const itens=[...encontrados.values()].sort((a,b)=>b[2].localeCompare(a[2])||b[1]-a[1])
+    estado.textContent=(itens.length?numero(itens.length)+(itens.length===1?' resultado':' resultados'):'Nenhum resultado nos dados consultados.')+
+      (erros?' Consulta incompleta. Tente novamente.':'')+
+      (semFicha?' Sem dados de participantes em '+numero(semFicha)+(semFicha===1?' compromisso.':' compromissos.'):'')+
+      (pendentes.length>15?' Filtre por data ou autoridade para consultar até 15 fichas fora do índice por busca.':'')
+    paginar(resultados,itens,linha)
+    if(estado.getBoundingClientRect().top>innerHeight/2)estado.scrollIntoView({block:'start'})
+  })
+}
+
+const acoes={inclusao:'Inclusão',alteracao:'Alteração',ausencia:'Ausência'}
+// Refiltrar o mesmo mês não deve repetir uma consulta por vínculo.
+const consultas=new Map()
+async function lerHistorico(mes,id){
+  const chave=mes+'/'+id
+  const salvo=consultas.get(chave)
+  if(salvo&&Date.now()-salvo.instante<300000)return salvo.h
+  const h=await ler(api+'mudancas/'+chave+'.json')
+  if(h.id!==id||h.mes!==mes||!Array.isArray(h.itens))throw Error()
+  if(consultas.size>=90)consultas.delete(consultas.keys().next().value)
+  consultas.set(chave,{h,instante:Date.now()})
+  return h
+}
+async function historico(alvo,grupo,mes,evento='',acao=''){
+  alvo.innerHTML='<p role="status">Consultando alterações…</p>'
+  const registros=[]
+  let faltas=0
+  const dados=await calendario(mes).catch(()=>({}))
+  let feitos=0
+  await lotes(grupo,async p=>{
+    try{
+      const h=await lerHistorico(mes,p.id)
+      if(!h.ultimaColeta||h.parcial||h.falha)faltas++
+      const titulos=new Map(dados[p.id]?.eventos.map(e=>[e.id,e.titulo])||[])
+      for(const m of h.itens){
+        if((!evento||m.evento===evento)&&(!acao||m.acao===acao)&&/^compromisso-\d+$/.test(m.evento))
+          registros.push({m,p,titulo:titulos.get(m.evento)})
+      }
+    }catch{faltas++}
+    feitos++
+    if(grupo.length>1)alvo.firstElementChild.textContent=`Consultando agendas · ${feitos} de ${grupo.length}`
+  })
+  registros.sort((a,b)=>b.m.observado.localeCompare(a.m.observado))
+  alvo.innerHTML=`<p>${registros.length?registros.length===1?'1 mudança detectada.':numero(registros.length)+' mudanças detectadas.':'Sem mudanças registradas nesta consulta.'}
+    ${faltas?'Cobertura parcial ou indisponível em '+faltas+' de '+grupo.length+' agendas.':''}</p>`
+  paginar(alvo,registros,({m,p,titulo})=>{
+    const id=+m.evento.slice(12)
+    const antes=m.campos.includes('horário')?'<del>'+esc(quando(m.antes))+'</del> → ':''
+    return `<div class="achado"><small>${acoes[m.acao]} · Detectada em ${esc(data(m.observado))} às ${esc(m.observado.slice(11,16))}</small>
+      ${evento?'':`<a href="${endereco(p.id,id)}">${esc(titulo||'Compromisso nº '+id)}</a>${esc(p.nome)} · ${esc(p.sigla)}`}
+      <span>${esc(m.campos.join(' e '))} ${antes}${esc(quando(m.depois||m.antes))}</span>
+      ${m.acao==='ausencia'?'Deixou de aparecer na consulta. Pode voltar à agenda.':''}</div>`
+  })
+}
+function mudancas(){
+  painel.innerHTML=`<form><fieldset>
+    <label>Mês da agenda<select name="mes">${opcoes(meses.map(m=>[m,m.slice(5)+'/'+m.slice(0,4)]))}</select></label>
+    <label>Mudança<select name="acao"><option value="">Todas</option>${opcoes(Object.entries(acoes))}</select></label>
+    ${filtros()}<button class="inteira">Consultar mudanças</button></fieldset></form>`
+  estado.textContent='Horários de detecção em Brasília. A publicação oficial pode ter ocorrido antes. Ausência não confirma cancelamento.'
+  ligar(painel.querySelector('form'),f=>{
+    const grupo=lista.filter(p=>p.inicio.slice(0,7)<=f.mes&&(!p.fim||p.fim.slice(0,7)>=f.mes)&&
+      (!f.orgao||p.orgao_id===+f.orgao)&&(!f.autoridade||p.id===+f.autoridade))
+    if(!grupo.length){resultados.textContent='Sem agenda coberta nesse período.';return}
+    return historico(resultados,grupo,f.mes,'',f.acao)
+  })
+}
+
+async function compromisso(){
+  const par=chave||parametros.get('a')+'/'+parametros.get('id')
+  if(!/^[1-9]\d{0,8}\/[1-9]\d{0,9}$/.test(par))throw Error()
+  const [i,n]=par.split('/'),p=pessoas[i]
+  if(!p)throw Error()
+  if(chave===''&&caminho(i,n).endsWith('/'))history.replaceState(null,'',endereco(i,n))
+  const mapa=await ler(base+'indice/a'+i+'.json')
+  const id='compromisso-'+n
+  let registro,mes=mapa[n]||atual,erro=false
+  for(const periodo of new Set([mes,atual])){
+    try{
+      const titular=(await calendario(periodo))[i]
+      if(titular?.erro){erro=true;continue}
+      registro=titular?.eventos.find(e=>e.id===id&&e.tipo!=='donativo'&&emExercicio(p,e.inicio.slice(0,10)))
+      if(registro){mes=periodo;break}
+    }catch{erro=true}
+  }
+  const e=registro, titulo=e?.titulo||'Compromisso nº '+n
+  const dia=e?.inicio.slice(0,10)||p.fim||hoje
+  const url=new URL(caminho(i,n),site).href
+  document.title=titulo+' · '+p.nome+' | Hora Pública'
+  estado.textContent=''
+  painel.innerHTML=`<article class="unico">
+    <a class="person" href="${agenda(i,dia)}">${rosto(p)}<span>${esc(p.nome)}<small>${esc(p.orgao)}</small></span></a>
+    <p>${e?esc(quando(e))+' · Brasília':''}</p><h2>${esc(titulo)}</h2>
+    <p>${e?'A agenda publicada não confirma presença.':erro?'Falha ao consultar a agenda. Tente novamente.':'O registro não aparece nos dados disponíveis. Isso não confirma cancelamento.'}</p>
+    <div class="acoes"><button id="linkEvento">Compartilhar link</button>${e?'<button class="leve" id="imagemEvento">Imagem</button>':''}</div>
+    <div class="conteudo-ficha" id="dados" role="status">Consultando ficha pública…</div>
+    <a href="https://eagendas.cgu.gov.br/agenda/${par.replace('/','/compromisso/')}">Ver ficha na CGU ↗</a>
+    <details><summary>Histórico de alterações</summary><p>Detecções do portal em Brasília, distintas das datas oficiais.</p><div id="historico"></div></details>
+    <div class="acoes"><a href="${agenda(i,dia)}">Ver agenda →</a><a href="${base}minha-agenda/?seguir=${i}">Acompanhar</a></div></article>`
+  $('linkEvento').onclick=async()=>{
+    try{
+      if(navigator.share)await navigator.share({title:document.title,url})
+      else{await navigator.clipboard.writeText(url);$('linkEvento').textContent='Link copiado'}
+    }catch(err){if(err.name!=='AbortError')window.prompt('Copie o link',url)}
+  }
+  painel.querySelector('details').addEventListener('toggle',()=>historico($('historico'),[p],mes,id),{once:true})
+  if(e){
+    $('imagemEvento').onclick=async()=>{
+      const {abrir}=await import('./cartoes.mjs')
+      abrir({...p,compromissos:[e]},dia,calendario,hora,false,null,url)
+    }
+    const outros=linhas(await calendario(mes),mes).filter(r=>r[0]===p.id&&r[1]!==+n&&r[2].startsWith(dia))
+    if(outros.length){
+      resultados.innerHTML='<h2>Na mesma agenda neste dia</h2>'
+      paginar(resultados,outros,linha)
+    }
+  }
+  try{$('dados').innerHTML=conteudoFicha(await ler(api+'compromissos/'+par+'.json'))}
+  catch{$('dados').textContent='Detalhes indisponíveis no momento. Consulte a fonte oficial.'}
+}
+
+const armazenamento='hora-publica:agenda:v1'
+function favoritos(){
+  let selecao=vazio()
+  try{
+    const salvo=localStorage.getItem(armazenamento)
+    if(salvo)selecao=validar(JSON.parse(salvo),pessoas)
+  }catch{estado.textContent='Não foi possível ler os favoritos deste navegador.'}
+  const seguir=lista.find(p=>String(p.id)===parametros.get('seguir'))
+  painel.innerHTML=`<article>
+    <form><fieldset>
+    <label>Acompanhar por<select id="campo"><option value="autoridades">Autoridade neste cargo</option><option value="orgaos">Órgão</option></select></label>
+    <label>Escolha<select id="escolha" required></select></label><button class="inteira">Adicionar à minha agenda</button></fieldset></form>
+    <p>O órgão continua na seleção quando muda o titular. A autoridade fica vinculada apenas a este mandato.</p>
+    <div id="favoritos"></div>
+    </article>`
+  const campo=$('campo'), escolha=$('escolha')
+  campo.onchange=()=>{
+    const orgao=campo.value==='orgaos'
+    const disponiveis=lista.filter(p=>emExercicio(p,hoje)||p===seguir)
+    escolha.innerHTML='<option value="">Selecione…</option>'+opcoes(orgao?orgaos:disponiveis.map(p=>[p.id,p.nome+' · '+p.sigla+(p.fim&&p.fim<hoje?' · encerrado':'')]))
+    if(seguir)escolha.value=orgao?seguir.orgao_id:seguir.id
+  }
+  campo.onchange()
+  function salvar(){
+    estado.textContent=''
+    try{
+      if(selecao.orgaos.length+selecao.autoridades.length)localStorage.setItem(armazenamento,JSON.stringify(selecao))
+      else localStorage.removeItem(armazenamento)
+    }catch{estado.textContent='Este navegador não conseguiu salvar a alteração. Ela vale só até você sair desta página.'}
+    exibir()
+  }
+  painel.querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    const ids=selecao[campo.value]
+    if(!ids.includes(+escolha.value))ids.push(+escolha.value)
+    salvar()
+  }
+  function exibir(){
+    $('favoritos').replaceChildren()
+    for(const grupo of ['autoridades','orgaos'])for(const i of selecao[grupo]){
+      const btn=document.createElement('button')
+      const p=pessoas[i]
+      const nome=grupo==='orgaos'?new Map(orgaos).get(i):p.nome+' · '+p.sigla+(p.fim&&p.fim<hoje?' · encerrado':'')
+      btn.textContent=nome
+      btn.insertAdjacentHTML('beforeend','<span aria-hidden="true">×</span>')
+      btn.setAttribute('aria-label','Remover '+nome)
+      btn.onclick=()=>{selecao[grupo]=selecao[grupo].filter(id=>id!==i);salvar()}
+      $('favoritos').append(btn)
+    }
+    const grupo=lista.filter(p=>segue(selecao,p)&&emExercicio(p,hoje))
+    const area=document.createElement('div')
+    resultados.replaceChildren(area)
+    if(!grupo.length){
+      area.textContent=$('favoritos').childElementCount?'Nenhuma agenda ativa na seleção.':'Adicione um órgão ou uma autoridade para começar.'
+      return
+    }
+    area.textContent='Carregando sua agenda…'
+    acompanhamento(area,grupo).catch(()=>area.textContent='Não foi possível consultar as agendas. Tente novamente.')
+  }
+  exibir()
+}
+async function acompanhamento(area,grupo){
+  const dados=await calendario(atual)
+  const eventos=linhas(dados,atual).filter(([id,,inicio,fim,inteiro])=>
+    grupo.some(p=>p.id===id)&&(inteiro?inicio.slice(0,10)>=hoje:(fim||inicio)>agora))
+  eventos.sort((a,b)=>a[2].localeCompare(b[2]))
+  const falha=grupo.some(p=>!dados[p.id]||dados[p.id].erro)
+  area.innerHTML=`<h2>Agora e até o fim do mês</h2>${falha?'<p>Consulta incompleta para parte da seleção.</p>':''}
+    <section>${eventos.length?'':'Sem próximos compromissos nos dados consultados.'}</section>
+    <h2>7 dias anteriores</h2><article>Calculando…</article>
+    <details><summary>O que mudou neste mês</summary><div></div></details>`
+  paginar(area.querySelector('section'),eventos,linha)
+  const novidades=area.querySelector('details')
+  novidades.addEventListener('toggle',()=>historico(novidades.querySelector('div'),grupo,atual),{once:true})
+  const totais=await Promise.all(grupo.map(async p=>{
+    const r=await semana(p.id,hoje,calendario,agora).catch(()=>null)
+    return `<a class="person" href="${agenda(p.id,hoje)}">${rosto(p)}<span>${esc(p.nome)} · ${esc(p.sigla)}
+      <small>${r?numero(r.total)+(r.total===1?' compromisso · ':' compromissos · ')+tempo(r.minutos)+' agendadas':'Sem sete dias completos neste vínculo'}</small></span></a>`
+  }))
+  area.querySelector('article').innerHTML=totais.join('')+'<p>Horas agendadas não medem jornada de trabalho.</p>'
+}
+async function iniciar(){
+  $('relogio').textContent=agora.slice(11,16)+' · Brasília'
+  for(const a of document.querySelectorAll('nav a')){
+    if((a.pathname===location.pathname&&!a.hash)||(secao==='compromisso'&&a.hash==='#inicio')){
+      a.classList.add('on')
+      a.setAttribute('aria-current','page')
+    }
+  }
+  const catalogo=await ler(base+'indice/catalogo.json')
+  cobertura=catalogo.cobertura||[]
+  pessoas=catalogo.pessoas
+  lista=Object.values(pessoas).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+  orgaos=[...new Map(lista.map(p=>[p.orgao_id,p.orgao])).entries()].sort(ordenar)
+  meses=[...new Set([...catalogo.meses,atual])].sort().reverse()
+  estado.textContent=secao==='compromisso'?'Consultando agenda…':''
+  await ({buscar,mudancas,compromisso,'minha-agenda':favoritos})[secao]()
+}
+iniciar().catch(()=>{estado.textContent='Não foi possível abrir esta consulta. Confira o endereço ou tente novamente.'})

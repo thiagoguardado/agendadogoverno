@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Agenda do Governo",
+  "name": "Hora Pública",
   "description": "De olho no tempo de quem governa. Projeto independente que acompanha as agendas públicas do Executivo federal.",
-  "short_name": "Agenda Gov",
+  "short_name": "Hora Pública",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

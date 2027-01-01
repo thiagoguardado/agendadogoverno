@@ -1,3 +1,4 @@
+import {site,base} from './portal.mjs'
 import {avatar} from './retratos.mjs'
 import {tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs'
 
@@ -6,16 +7,15 @@ const dataBR=s=>s.split('-').reverse().join('/')
 const curta=s=>dataBR(s).slice(0,5)
 const quantidade=n=>numero(n)+(n===1?' compromisso':' compromissos')
 const titulo=e=>e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'').trim() || e.titulo || 'Compromisso'
-const atalho='horapublica.com.br'
-export function dadosImagem(imagem,podeEnviar){
+const dominio=new URL(site).hostname
+export function dadosImagem(imagem,podeEnviar,url){
   const files=[imagem]
-  const comLegenda={files,text:'Agenda do Governo\nhttps://'+atalho}
+  const comLegenda={files,text:'Hora Pública\n'+(url||new URL(site).origin)}
   if(podeEnviar(comLegenda))return comLegenda
   return podeEnviar({files})?{files}:null
 }
-const site='https://horapublica.com.br/'
-const link=(id,dia)=>site+'?data='+dia+'#'+id
-export const nomeImagem=sigla=>'Agenda do Governo - '+sigla.replaceAll('/','-')+'.png'
+const link=(id,dia)=>base+'?data='+dia+'#'+id
+export const nomeImagem=sigla=>'Hora Pública - '+sigla.replaceAll('/','-')+'.png'
 
 // Janela cronológica. Perto do fim do dia, completar com os itens anteriores.
 export function recorte(compromissos,data,agora,story){
@@ -78,7 +78,7 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
   caixa(0,0,1080,canvas.height,'#f7faf9')
   if(story)c.translate(0,112)
   c.drawImage(marca,52,32,66,66)
-  texto('Agenda do Governo',135,78,34,azul,800,'Jakarta')
+  texto('Hora Pública',135,78,34,azul,800,'Jakarta')
   c.textAlign='right'
   texto(periodo,1016,78,32,verde,700,'DM',500)
   c.textAlign='left'
@@ -167,7 +167,7 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
   }
   c.translate(0,extra)
   caixa(60,1180,960,3,'#d6e5e6')
-  texto(atalho,60,1256,43,verde,800,'Jakarta')
+  texto(dominio,60,1256,43,verde,800,'Jakarta')
   texto('Fonte: e-Agendas • CGU',60,1310,25,cinza,500)
   c.textAlign='right'
   texto('Projeto independente',1020,1253,28,cinza,650)
@@ -179,12 +179,12 @@ export function abrirDestaques(comparacao){
   abrir(null,comparacao.data,null,null,false,comparacao)
 }
 
-export function abrir(p,data,consultar,hora,semanal,comparacao){
+export function abrir(p,data,consultar,hora,semanal,comparacao,url){
   const comparar=Boolean(comparacao)
   const dialog=document.createElement('dialog')
   dialog.className='cartoes'
   dialog.setAttribute('aria-labelledby','tituloCartao')
-  dialog.innerHTML=`<div class="bar"><h2 id="tituloCartao">${comparar?'Compartilhar destaques':'Compartilhar agenda'}</h2>
+  dialog.innerHTML=`<div class="bar"><h2 id="tituloCartao">${comparar?'Compartilhar destaques':url?'Compartilhar imagem':'Compartilhar agenda'}</h2>
     <button class="fechar" aria-label="Fechar">×</button></div>
     <div class="opcoes">
       <select aria-label="Conteúdo da imagem" class="modo">
@@ -211,7 +211,8 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
     modo.hidden=true
     el('.opcoes').hidden=true
   }else{
-    modo.value=semanal?'semana':'dia'
+    modo.hidden=!!url
+    modo.value=url?'destaque':semanal?'semana':'dia'
     modo.options[2].disabled=!p.compromissos.length
     p.compromissos.forEach((e,i)=>escolha.add(new Option(hora(e)+' · '+titulo(e),i)))
   }
@@ -234,7 +235,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
     resultado.hidden=true
     dialog.scrollTop=0
     const destaque=modo.value==='destaque', sete=modo.value==='semana', story=!comparar && el('.formato').value==='story'
-    escolha.hidden=!destaque
+    escolha.hidden=!!url||!destaque
     status.textContent='Preparando imagem…'
     try{
       const [marca,rosto]=await recursos
@@ -292,7 +293,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao){
       enviar.hidden=false
       baixar.hidden=true
       const dados=navigator.share && navigator.canShare && window.File &&
-        dadosImagem(new File([blob],nome,{type:'image/png'}),d=>navigator.canShare(d))
+        dadosImagem(new File([blob],nome,{type:'image/png'}),d=>navigator.canShare(d),url)
       if(!dados){
         usarDownload()
       }else{

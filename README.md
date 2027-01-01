@@ -1,4 +1,4 @@
-# Agenda do Governo
+# Hora Pública
 
 [Consultar as agendas públicas de autoridades federais](https://horapublica.com.br/)
 
