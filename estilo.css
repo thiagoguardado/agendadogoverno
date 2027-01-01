@@ -331,7 +331,13 @@ footer a{font-weight:600}
 
 /* Reserva o espaço dos indicadores antes da primeira consulta. */
 #espera{min-height:76svh}
-@media(scripting:none){#espera{display:none}}
+#espera:not([hidden])~#arquivo{display:none}
+@media(scripting:enabled){#espera:not([hidden])~#lista{display:none}}
+#espera.individual .metricas{display:none}
+#espera.individual .consultando{margin:0 0 12px;background:white;border:1px solid var(--border);border-radius:17px;padding:24px;min-height:118px}
+@media(scripting:none){
+  #espera,.esqueleto,#estadoNovo.inicial{display:none}
+}
 @media(scripting:enabled){
   #data:empty{width:150px}
   #relogio span:empty{width:98px}
@@ -339,14 +345,17 @@ footer a{font-weight:600}
 #espera .metric:before,#espera article:before{content:"";display:block;width:3.4em;height:3.4em;background:#e6f3f1;border-radius:12px;flex:none}
 #espera .metric:after,#espera article:after{content:"";display:block;height:4.3em;flex:1;background:linear-gradient(#dce8eb,#dce8eb) left 18%/50% 32% no-repeat,linear-gradient(#edf2f4,#edf2f4) left 85%/90% 20% no-repeat}
 #espera article{display:flex;gap:18px;align-items:center;margin-bottom:12px}
+#espera article:before{border-radius:50%}
 #espera article:after{max-width:420px}
+#espera article:nth-child(2):after{max-width:330px}
+#espera article:nth-child(3):after{max-width:370px}
 .consultando{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;font-weight:600}
 #espera .consultando{margin:24px 0}
-.consultando:before{content:"";width:15px;height:15px;border:2px solid #c6e6df;border-top-color:var(--green);border-radius:50%}
+.consultando:before,.explorar fieldset:disabled button:before{flex:none;content:"";width:15px;height:15px;border:2px solid #c6e6df;border-top-color:var(--green);border-radius:50%}
 @keyframes girar{to{transform:rotate(1turn)}}
 @keyframes surgir{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){
-  .consultando:before{animation:girar .8s linear infinite}
+  .consultando:before,.explorar fieldset:disabled button:before{animation:girar .85s linear infinite}
   .row,.evento,.abas a,nav a,button,.periodos a,.abrir-ficha{transition:transform .18s ease-out,background-color .18s,border-color .18s,color .18s,box-shadow .18s}
   .row:active,button:active,.abas a:active,.periodos a:active{transform:scale(.985)}
   .acervo{animation:surgir .2s ease-out}
@@ -448,7 +457,7 @@ body:has(.cartoes[open]){overflow:hidden}
   .capa:has(.datas[hidden])+.wrap{margin-top:-8px}
   .capa .compartilhar{border-radius:50%}
 }
-.barra-titulo.cabecalho{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.barra-titulo.cabecalho{min-height:44px;display:grid;grid-template-columns:minmax(0,1fr) auto}
 .cabecalho .compartilhar{grid-area:1/2}
 #titulo{margin:0;max-width:70%;overflow-wrap:anywhere}
 #contexto:not([hidden]) + #titulo{grid-column:1/-1;max-width:60%}
@@ -524,9 +533,9 @@ header nav a:focus-visible{outline:2px solid var(--green);outline-offset:-2px;bo
 .explorar .unico h2{margin:10px 0;color:var(--ink)}
 .explorar .unico .acoes button{flex:1 0 auto}
 .explorar .unico .acoes a{flex:auto;justify-content:center}
-main.explorar{margin-top:-18px;overflow-wrap:anywhere}
-.explorar fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px;border:none;padding:0;margin:0;min-width:0}
-.explorar #painelNovo>form,.achado{display:grid;gap:6px;background:white;border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 4px 14px #10374605}
+main.explorar{display:flow-root;margin-top:-18px;overflow-wrap:anywhere}
+.explorar :is(fieldset,.campos){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px;border:none;padding:0;margin:0;min-width:0}
+.explorar #painelNovo>:is(form,.formulario),.achado{display:grid;gap:6px;background:white;border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 4px 14px #10374605}
 .explorar label{display:grid;gap:6px;font-size:14px;min-width:0;font-weight:650;color:var(--muted)}
 .explorar .inteira{grid-column:1/-1}
 .explorar :is(select,input){width:100%;max-width:100%;height:46px;font-size:16px;color:var(--ink);border:1px solid #c6d6dc;border-radius:10px;padding:0 10px;background:white}
@@ -534,10 +543,46 @@ main.explorar{margin-top:-18px;overflow-wrap:anywhere}
 .explorar button{justify-content:center;border-radius:12px;min-height:46px;padding:10px 16px;color:white;font-weight:700;background:var(--green);line-height:1.3}
 .explorar .leve,#favoritos button{color:var(--green);background:#e2f6f0}
 .explorar button:hover{filter:brightness(.95)}
-.explorar fieldset:disabled{opacity:.7}
+.explorar fieldset:disabled button{background:#35685f}
+.explorar fieldset:disabled button .icon{display:none}
+.explorar fieldset:disabled button:before{border-color:#ffffff70;border-top-color:white}
 .explorar button:disabled{cursor:wait}
 .explorar p,#resultados,#estadoNovo{color:var(--muted)}
+/* Espelhar a grade final desde o HTML inicial, inclusive antes dos módulos. */
+#estadoNovo.inicial{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 #estadoNovo:empty{margin:0}
+#estadoNovo.falha{margin:0;padding:22px;background:white;border:1px solid var(--border);border-radius:18px}
+#estadoNovo.falha button{margin-top:14px}
+@media(scripting:enabled){
+  .consulta{min-height:min(68svh,640px);display:flow-root}
+  #data:empty{height:14px;background:#e6eff0;border-radius:8px}
+}
+.esqueleto i{display:block;border-radius:10px;background:#edf3f4}
+.campos i{height:46px;margin-top:calc(1.45 * 14px + 6px);align-self:end;position:relative}
+.campos i:not(.enviar):before{content:"";position:absolute;top:-21px;left:0;height:10px;width:min(31%,110px);background:#dce8eb;border-radius:6px}
+.campos i:nth-child(even):before{width:min(24%,84px)}
+.campos .data:before{max-width:30px}
+.campos .enviar{background:#d9eee9;margin-top:0}
+[data-secao="minha-agenda"] .formulario:after{
+  content:"";display:block;margin:20px 0 16px;height:24px;
+  background:linear-gradient(#edf3f4 0 0) top left/86% 10px no-repeat;
+}
+@media(max-width:720px){
+  [data-secao="minha-agenda"] .formulario:after{
+    height:60px;background:repeating-linear-gradient(#edf3f4 0 10px,transparent 10px 22px);
+    clip-path:polygon(0 0,100% 0,100% 70%,52% 70%,52% 100%,0 100%);
+  }
+}
+.ficha-reserva{display:grid;gap:16px}
+.ficha-reserva i{height:60px}
+.ficha-reserva i:nth-child(2){width:68%;height:24px}
+.ficha-reserva i:last-child{height:120px}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes respirar{to{opacity:.55}}
+  @keyframes aparecer{from{opacity:.65}}
+  .esqueleto .campos,.ficha-reserva i,#espera .metric:after{animation:respirar 1s .25s ease-in-out 4 alternate}
+  #painelNovo>form>fieldset,#painelNovo>article:not(.esqueleto)>:first-child,#resultados:not(:empty){animation:aparecer .16s ease-out}
+}
 #resultados{margin-top:20px}
 #resultados h2{color:var(--ink);font-size:22px;margin:26px 0 12px}
 .achado{margin:12px 0;color:var(--muted);font-size:15px}
@@ -557,14 +602,14 @@ a.achado:hover strong,.achado a:hover{color:var(--green)}
 @media(max-width:1100px){.faixa{background-size:auto 66%}}
 @media(max-width:960px){.faixa{background-image:none;padding:22px 0 36px}}
 @media(max-width:600px){
-  .explorar #painelNovo>form,.achado{padding:16px}
-  .explorar fieldset{gap:12px}
-  .explorar label:has(select),.explorar fieldset button{grid-column:1/-1}
+  .explorar #painelNovo>:is(form,.formulario),.achado{padding:16px}
+  .explorar :is(fieldset,.campos){gap:12px}
+  .explorar label:has(select),.explorar fieldset button,.campos :is(.seletor,.enviar){grid-column:1/-1}
   .explorar input[type=date]{padding:0 4px}
   .explorar article p,.faixa p{font-size:15px}
   .achado strong,.achado a{font-size:16px}
 }
-@media(max-width:355px){.explorar label{grid-column:1/-1}}
+@media(max-width:355px){.explorar label,.campos .data{grid-column:1/-1}}
 #estadoNovo{scroll-margin-top:18px}
 .explorar .cobertura-busca{font-size:14px;margin-bottom:8px}
 .achado .participante{justify-self:start;color:#006451;background:#e2f6f0;font-size:14px;font-weight:650;padding:5px 10px;border-radius:9px}

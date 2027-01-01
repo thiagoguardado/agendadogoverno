@@ -12,14 +12,15 @@
 <a href="/#estatisticas"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-no-axes-column"/></svg>Estatísticas</a>
 <a href="/minha-agenda/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"/></svg>Favoritos</a>
 <a href="/buscar/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>Buscar</a>
-<a href="/mudancas/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#history"/></svg>Mudanças</a>
+<a href="/mudancas/" class="on" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#history"/></svg>Mudanças</a>
 </nav>
 <span id="relogio" data-icon="clock-3"><span></span></span>
 </div></header><div class="faixa"><div class="wrap"><h1>O que mudou</h1>
 <p>Consulte inclusões, alterações e ausências detectadas nas agendas.</p></div></div>
 <main class="wrap explorar" data-secao="mudancas" data-chave="">
-<section id="painelNovo"></section><p role="status" id="estadoNovo">Carregando…</p>
-<section id="resultados"></section><noscript>Ative o JavaScript para consultar os dados atualizados.</noscript>
+<div class="consulta"><section id="painelNovo" aria-busy="true"><div class="esqueleto formulario" aria-hidden="true"><div class="campos"><i class="seletor"></i><i class="seletor"></i><i class="seletor"></i><i class="seletor"></i><i class="enviar inteira"></i></div></div></section>
+<p role="status" id="estadoNovo" class="inicial">Preparando consulta…</p>
+<section id="resultados"></section><noscript><article>Ative o JavaScript para consultar os dados atualizados.</article></noscript></div>
 <footer class="rodape">
   <div class="assinatura">
     <a href="/#inicio" class="logo"><img src="/marca.svg" alt="" width="32" height="32">Hora Pública</a>

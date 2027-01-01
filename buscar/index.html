@@ -26,15 +26,16 @@
 <a href="/#inicio"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar-days"/></svg>Agendas</a>
 <a href="/#estatisticas"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-no-axes-column"/></svg>Estatísticas</a>
 <a href="/minha-agenda/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"/></svg>Favoritos</a>
-<a href="/buscar/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>Buscar</a>
+<a href="/buscar/" class="on" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>Buscar</a>
 <a href="/mudancas/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#history"/></svg>Mudanças</a>
 </nav>
 <span id="relogio" data-icon="clock-3"><span></span></span>
 </div></header><div class="faixa"><div class="wrap"><h1>Buscar compromissos</h1>
 <p>Encontre compromissos por assunto ou pelo nome de um participante.</p></div></div>
 <main class="wrap explorar" data-secao="buscar" data-chave="">
-<section id="painelNovo"></section><p role="status" id="estadoNovo">Carregando…</p>
-<section id="resultados"></section><noscript>Ative o JavaScript para consultar os dados atualizados.</noscript>
+<div class="consulta"><section id="painelNovo" aria-busy="true"><div class="esqueleto formulario" aria-hidden="true"><div class="campos"><i class="inteira"></i><i class="inteira"></i><i class="data"></i><i class="data"></i><i class="seletor"></i><i class="seletor"></i><i class="seletor"></i><i class="enviar"></i></div></div></section>
+<p role="status" id="estadoNovo" class="inicial">Preparando consulta…</p>
+<section id="resultados"></section><noscript><article>Ative o JavaScript para consultar os dados atualizados.</article></noscript></div>
 <footer class="rodape">
   <div class="assinatura">
     <a href="/#inicio" class="logo"><img src="/marca.svg" alt="" width="32" height="32">Hora Pública</a>

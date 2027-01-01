@@ -44,10 +44,17 @@ function ligar(form,executar){
     e.preventDefault()
     const valores=Object.fromEntries(new FormData(form))
     resultados.replaceChildren()
-    form.querySelector('fieldset').disabled=true
+    const campos=form.querySelector('fieldset')
+    campos.disabled=true
+    resultados.setAttribute('aria-busy','true')
+    if(secao==='buscar')estado.classList.add('consultando')
     try{await executar(valores)}
     catch{estado.textContent='Consulta indisponível. Tente novamente.'}
-    finally{form.querySelector('fieldset').disabled=false}
+    finally{
+      campos.disabled=false
+      estado.classList.remove('consultando')
+      resultados.removeAttribute('aria-busy')
+    }
   }
 }
 function paginar(alvo,itens,renderizar){
@@ -213,7 +220,7 @@ async function lerHistorico(mes,id){
   return h
 }
 async function historico(alvo,grupo,mes,evento='',acao=''){
-  alvo.innerHTML='<p role="status">Consultando alterações…</p>'
+  alvo.innerHTML='<p class="consultando" role="status">Consultando alterações…</p>'
   const registros=[]
   let faltas=0
   let conjunto
@@ -294,16 +301,18 @@ async function compromisso(){
   const dia=e?.inicio.slice(0,10)||p.fim||hoje
   const url=new URL(caminho(i,n),site).href
   document.title=titulo+' · '+p.nome+' | Hora Pública'
+  estado.classList.remove('inicial')
   estado.textContent=''
   painel.innerHTML=`<article class="unico">
     <a class="person" href="${agenda(i,dia)}">${rosto(p)}<span>${esc(p.nome)}<small>${esc(p.orgao)}</small></span></a>
     <p>${e?esc(quando(e))+' · Brasília':''}</p><h2>${esc(titulo)}</h2>
     <p>${e?'A agenda publicada não confirma presença.':erro?'Falha ao consultar a agenda. Tente novamente.':'O registro não aparece nos dados disponíveis. Isso não confirma cancelamento.'}</p>
     <div class="acoes"><button id="linkEvento">${icon('share')}Compartilhar link</button>${e?`<button class="leve" id="imagemEvento">${icon('image')}Imagem</button>`:''}</div>
-    <div class="conteudo-ficha" id="dados" role="status">Consultando ficha pública…</div>
+    <div class="conteudo-ficha consultando" id="dados" role="status">Consultando ficha pública…</div>
     <a class="acao-icone" href="https://eagendas.cgu.gov.br/agenda/${par.replace('/','/compromisso/')}">Ver ficha na CGU ${icon('arrow-up-right')}</a>
     <details><summary>Histórico de alterações</summary><p>Detecções do portal em Brasília, distintas das datas oficiais.</p><div id="historico"></div></details>
     <div class="acoes"><a class="acao-icone" href="${agenda(i,dia)}">${icon('calendar-days')}Ver agenda</a><a class="acao-icone" href="${base}minha-agenda/?seguir=${i}">${icon('heart')}Acompanhar</a></div></article>`
+  painel.removeAttribute('aria-busy')
   $('linkEvento').onclick=async()=>{
     try{
       if(navigator.share)await navigator.share({title:document.title,url})
@@ -324,6 +333,7 @@ async function compromisso(){
   }
   try{$('dados').innerHTML=conteudoFicha((await consultarFicha(par)).dados,icon)}
   catch{$('dados').textContent='Detalhes indisponíveis no momento. Consulte a fonte oficial.'}
+  finally{$('dados').classList.remove('consultando')}
 }
 
 const armazenamento='hora-publica:agenda:v1'
@@ -382,7 +392,7 @@ function favoritos(){
       area.textContent=$('favoritos').childElementCount?'Nenhuma agenda ativa na seleção.':'Adicione um órgão ou uma autoridade para começar.'
       return
     }
-    area.textContent='Carregando sua agenda…'
+    area.innerHTML='<p class="consultando" role="status">Consultando suas agendas…</p>'
     acompanhamento(area,grupo).catch(()=>area.textContent='Não foi possível consultar as agendas. Tente novamente.')
   }
   exibir()
@@ -395,7 +405,7 @@ async function acompanhamento(area,grupo){
   const falha=grupo.some(p=>!dados[p.id]||dados[p.id].erro)
   area.innerHTML=`<h2>Agora e até o fim do mês</h2>${falha?'<p>Consulta incompleta para parte da seleção.</p>':''}
     <section>${eventos.length?'':'Sem próximos compromissos nos dados consultados.'}</section>
-    <h2>7 dias anteriores</h2><article>Calculando…</article>
+    <h2>7 dias anteriores</h2><article><span class="consultando" role="status">Calculando totais…</span></article>
     <details><summary>O que mudou neste mês</summary><div></div></details>`
   paginar(area.querySelector('section'),eventos,linha)
   const novidades=area.querySelector('details')
@@ -409,19 +419,24 @@ async function acompanhamento(area,grupo){
 }
 async function iniciar(){
   $('relogio').textContent=agora.slice(11,16)+' · Brasília'
-  for(const a of document.querySelectorAll('nav a')){
-    if((a.pathname===location.pathname&&!a.hash)||(secao==='compromisso'&&a.hash==='#inicio')){
-      a.classList.add('on')
-      a.setAttribute('aria-current','page')
-    }
-  }
   const catalogo=await ler(base+'indice/catalogo.json')
   cobertura=catalogo.cobertura||[]
   pessoas=catalogo.pessoas
   lista=Object.values(pessoas).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
   orgaos=[...new Map(lista.map(p=>[p.orgao_id,p.orgao])).entries()].sort(ordenar)
   meses=[...new Set([...catalogo.meses,atual])].sort().reverse()
-  estado.textContent=secao==='compromisso'?'Consultando agenda…':''
+  if(secao!=='compromisso'){
+    estado.classList.remove('inicial')
+    estado.textContent=''
+    painel.removeAttribute('aria-busy')
+  }
   await ({buscar,mudancas,compromisso,'minha-agenda':favoritos})[secao]()
 }
-iniciar().catch(()=>{estado.textContent='Não foi possível abrir esta consulta. Confira o endereço ou tente novamente.'})
+iniciar().catch(()=>{
+  painel.removeAttribute('aria-busy')
+  painel.querySelector('.esqueleto')?.remove()
+  estado.classList.remove('inicial')
+  estado.classList.add('falha')
+  estado.innerHTML='Não foi possível abrir esta consulta. Confira o endereço ou tente novamente. <button>Tentar novamente</button>'
+  estado.querySelector('button').onclick=()=>location.reload()
+})

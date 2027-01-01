@@ -424,16 +424,16 @@ function abas(){
 const reduzir=matchMedia('(prefers-reduced-motion: reduce)')
 let tela='', expandindo=false
 const chaveTela=()=>location.hash+'|'+dia.value
-function revelar(el,delay=0){
+function revelar(el){
   if(!reduzir.matches && el?.animate)
-    el.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
-      {duration:210,delay,easing:'ease-out',fill:'backwards'})
+    el.animate([{opacity:.65},{opacity:1}],{duration:150,easing:'ease-out'})
 }
 function esperar(texto){
   tela=''
   $('lista').replaceChildren()
   $('lista').setAttribute('aria-busy','true')
   $('painel').replaceChildren()
+  $('espera').classList.toggle('individual',/^#\d+$/.test(location.hash))
   $('espera').hidden=false
   $('espera').querySelector('p').textContent=texto
 }
@@ -443,23 +443,11 @@ function concluir(){
   if(tela===chaveTela()) return
   tela=chaveTela()
   if(reduzir.matches) return
-  revelar($('painel').firstElementChild)
+  // O cartão que cruza a faixa do cabeçalho deve continuar opaco.
   const lista=$('lista')
-  if(lista.querySelector('.perfil')){
-    if(!expandindo) revelar(lista.firstElementChild)
-    revelar(lista.querySelector('aside'))
-    revelar(lista.querySelector('.detalhes>div'),35)
-    return
-  }
-  if(!lista.firstElementChild?.matches('.row')){
-    revelar(lista.firstElementChild)
-    return
-  }
-  for(let i=0;i<5;i++){
-    const el=lista.children[i]
-    if(!el || el.getBoundingClientRect().top>innerHeight) break
-    revelar(el,i*28)
-  }
+  if(!expandindo) revelar(lista.querySelector('.perfil .person') || lista.querySelector('.row'))
+  for(const valor of document.querySelectorAll('#painel .metric strong')) revelar(valor)
+  revelar(lista.querySelector('.detalhes>div'))
 }
 function mostrar(carregando=false){
   desenhar(carregando)
