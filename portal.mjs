@@ -1,3 +1,4 @@
+import {brasilia} from './agenda.mjs'
 // Navegação local usa base. Compartilhamentos usam o domínio público.
 export const base=new URL('./',import.meta.url)
 export const site='https://horapublica.com.br/'
@@ -73,5 +74,109 @@ export async function comReserva(mes,consultar){
     aviso.textContent='Cópia de '+mes.split('-').reverse().join('/')+' · Última coleta em '+new Date(ultima).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'})+' (Brasília). A agenda pode ter mudado.'
     document.querySelector('header').after(aviso)
     return dados
+  }
+}
+
+// Só dados públicos. O navegador separa os ambientes pela origem.
+// Um bloqueio por chave evita repetir o pedido ao abrir duas abas juntas.
+const emCurso=new Map()
+function reutilizar(tipo,chave,carregar){
+  const nome='horapublica-v1-'+tipo
+  const id=nome+'/'+chave
+  if(emCurso.has(id))return emCurso.get(id)
+  const duracao=tipo==='ficha'?600000:300000
+  const limite=tipo==='ficha'?60:3
+  async function ler(){
+    const inicio=Date.now()
+    let cache
+    const url=new URL('./_cache/'+id,base).href
+    try{
+      cache=await globalThis.caches.open(nome)
+      const r=await cache.match(url)
+      if(r){
+        const expira=Number(r.headers.get('X-Expira'))
+        if(expira>inicio&&expira<=inicio+duracao)return {dados:await r.json(),expira}
+        await cache.delete(url)
+      }
+    }catch{} // Armazenamento bloqueado ou indisponível.
+    const {dados,validade}=await carregar()
+    const expira=Math.min(inicio+duracao,validade??Infinity)
+    if(cache)try{
+      await cache.put(url,Response.json(dados,{headers:{'X-Expira':String(expira)}}))
+      const chaves=await cache.keys()
+      await Promise.all(chaves.slice(0,Math.max(0,chaves.length-limite)).map(k=>cache.delete(k)))
+    }catch{} // Sem espaço, a consulta continua válida nesta página.
+    return {dados,expira}
+  }
+  async function obter(){
+    let iniciou=false
+    try{
+      return await navigator.locks.request(id,()=>{iniciou=true;return ler()})
+    }catch(erro){
+      if(iniciou)throw erro
+      return ler()
+    }
+  }
+  const pedido=obter().finally(()=>emCurso.delete(id))
+  emCurso.set(id,pedido)
+  return pedido
+}
+
+export async function consultarFicha(chave){
+  if(!/^[1-9]\d{0,8}\/[1-9]\d{0,9}$/.test(chave))throw Error()
+  return reutilizar('ficha',chave,async()=>{
+    const r=await fetch(api+'compromissos/'+chave+'.json',{signal:AbortSignal.timeout(12000)})
+    if(!r.ok)throw Error()
+    const ficha=await r.json()
+    if(!Array.isArray(ficha.participantes))throw Error()
+    return {dados:ficha}
+  })
+}
+
+// O fluxo público registra o instante da consulta, nunca a hora de abertura.
+const instantaneo=0
+export async function agendaPublica(mes,consultar,instante=instantaneo){
+  const agora=Date.now()
+  const validade=instante+300000
+  if(instante<=agora&&agora<validade&&mes===brasilia(new Date(instante)).slice(0,7)){
+    try{
+      const r=await fetch(base+'indice/atual.json?v='+instante,{signal:AbortSignal.timeout(3500)})
+      if(!r.ok)throw Error()
+      const copia=await r.json()
+      if(copia.instante===instante&&copia.mes===mes&&Date.now()<validade&&
+         Object.keys(copia.dados).length&&Object.values(copia.dados).every(p=>Array.isArray(p.eventos)))
+        return {dados:copia.dados,validade}
+    }catch{} // A publicação do site e a do arquivo podem chegar em momentos diferentes.
+  }
+  return {dados:await consultar(mes)}
+}
+
+// O Worker devolve o próprio arquivo estático para meses encerrados.
+// O CORS do arquivo só permite a origem oficial. Prévias continuam na API.
+export function criarConsultaMensal(consultar,origem=base.origin,relogio=()=>new Date()){
+  const recentes=new Map()
+  return mes=>{
+    const agora=relogio()
+    const arquivo=origem===new URL(site).origin&&/^20\d\d-(0[1-9]|1[0-2])$/.test(mes)&&mes<brasilia(agora).slice(0,7)
+    const salvo=recentes.get(mes)
+    if(salvo&&salvo.arquivo===arquivo&&+agora<salvo.expira)return salvo.pedido
+    const entrada={arquivo,expira:+agora+(arquivo?3600000:300000)}
+    entrada.pedido=comReserva(mes,async()=>{
+      if(!arquivo){
+        const {dados,expira}=await reutilizar('agenda',mes,()=>agendaPublica(mes,consultar))
+        entrada.expira=Math.min(entrada.expira,expira)
+        return dados
+      }
+      const resposta=await fetch(new URL('../'+mes+'.json',api),{signal:AbortSignal.timeout(10000)})
+      if(!resposta.ok)throw Error()
+      return resposta.json()
+    }).catch(erro=>{
+      if(recentes.get(mes)===entrada)recentes.delete(mes)
+      throw erro
+    })
+    recentes.delete(mes)
+    if(recentes.size>=3)recentes.delete(recentes.keys().next().value)
+    recentes.set(mes,entrada)
+    return entrada.pedido
   }
 }

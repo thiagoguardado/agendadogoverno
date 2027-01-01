@@ -170,7 +170,6 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
   texto(dominio,60,1256,43,verde,800,'Jakarta')
   texto('Fonte: e-Agendas • CGU',60,1310,25,cinza,500)
   c.textAlign='right'
-  texto('Projeto independente',1020,1253,28,cinza,650)
   texto('Gerado em '+dataBR(gerado.slice(0,10))+' às '+gerado.slice(11,16)+' · Brasília',1020,1310,24,cinza,500,'DM',560)
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error()),'image/png'))
 }
@@ -246,7 +245,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
         const descricao=['Mais horas agendadas · '+periodo,
           ...registros.map(r=>r.nome+' · '+r.sigla+' · '+tempo(r.minutos)+' · '+r.detalhe),
           nota+'Horas em compromissos públicos não medem jornada de trabalho.',
-          'Projeto independente · Fonte: e-Agendas da CGU.'].join('\n')
+          'Fonte: e-Agendas da CGU.'].join('\n')
         const blob=await desenhar({comparacao,periodo,story,gerado:brasilia()},marca,rosto)
         arte={blob,descricao,nome:nomeImagem('Destaques')}
       }else{
@@ -267,7 +266,7 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
           ...eventos.map(e=>hora(e)+' · '+titulo(e)),
           ...(depois?[quantidade(depois)+' depois …']:[]),
           ...(serie||[]).map(d=>curta(d.dia)+' · '+tempo(d.minutos)),
-          'Projeto independente · Fonte: e-Agendas da CGU. Horas agendadas não medem jornada de trabalho.'].join('\n')
+          'Fonte: e-Agendas da CGU. Horas agendadas não medem jornada de trabalho.'].join('\n')
         const blob=await desenhar({p,data,periodo,dias:serie,total,minutos,eventos,hora,destaque,story,antes,depois,gerado},marca,rosto)
         arte={blob,descricao,serie,nome:nomeImagem(p.sigla)}
       }

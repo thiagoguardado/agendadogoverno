@@ -1,5 +1,5 @@
 import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
-import {caminho,comReserva} from './portal.mjs'
+import {caminho,consultarFicha,criarConsultaMensal} from './portal.mjs'
 import {avatar} from './retratos.mjs'
 import {numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
@@ -171,10 +171,9 @@ function ligarFicha(el,chave=el.dataset.ficha,renderizar=f=>conteudoFicha(f,icon
     alvo.textContent='Consultando o e-Agendas…'
     const altura=alvo.offsetHeight
     try{
-      const r=await fetch('https://horapublica.thiagoguardado.workers.dev/api/compromissos/'+chave+'.json',{signal:AbortSignal.timeout(12000)})
-      if(!r.ok) throw Error()
-      alvo.innerHTML=renderizar(await r.json())
-      validade=Date.now()+600000
+      const {dados,expira}=await consultarFicha(chave)
+      alvo.innerHTML=renderizar(dados)
+      validade=expira
     }catch{
       alvo.innerHTML='<p>Não foi possível carregar os detalhes. <button type="button">Tentar novamente</button></p>'
       alvo.querySelector('button').onclick=carregar
@@ -575,24 +574,11 @@ function desenhar(carregando){
     lista.insertAdjacentHTML('beforeend',`<p class="presidencia"><a href="${planalto}" target="_blank" rel="noopener noreferrer">Agenda do presidente no Planalto ${icon('arrow-up-right')}</a> <span>Consulta externa · Fora dos totais</span></p>`)
   }
 }
-const mesesRecentes=new Map()
-function consultarMes(alvo){
-  const salvo=mesesRecentes.get(alvo)
-  if(salvo&&Date.now()-salvo.inicio<300000)return salvo.pedido
-  const consulta={inicio:Date.now()}
-  consulta.pedido=comReserva(alvo,async()=>{
-    const res=await fetch('https://horapublica.thiagoguardado.workers.dev/api/'+alvo+'.json',{signal:AbortSignal.timeout(10000)})
-    if(!res.ok)throw Error()
-    return res.json()
-  }).catch(erro=>{
-    if(mesesRecentes.get(alvo)===consulta)mesesRecentes.delete(alvo)
-    throw erro
-  })
-  mesesRecentes.delete(alvo)
-  if(mesesRecentes.size>=3)mesesRecentes.delete(mesesRecentes.keys().next().value)
-  mesesRecentes.set(alvo,consulta)
-  return consulta.pedido
-}
+const consultarMes=criarConsultaMensal(async alvo=>{
+  const res=await fetch('https://horapublica.thiagoguardado.workers.dev/api/'+alvo+'.json',{signal:AbortSignal.timeout(10000)})
+  if(!res.ok)throw Error()
+  return res.json()
+})
 async function carregar(){
   const token=++pedido, alvo=dia.value.slice(0,7)
   if(location.hash==='#semanal'||location.hash==='#anual'||location.hash==='#sobre') return mostrar()

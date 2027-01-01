@@ -1,8 +1,9 @@
-import {comReserva,periodoBusca,api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
+import {consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
 import {esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs'
 import {brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs'
 import {avatar} from './retratos.mjs'
 
+const icon=id=>`<svg class="icon" aria-hidden="true"><use href="${base}icons.svg#${id}"/></svg>`
 const $=id=>document.getElementById(id)
 const painel=$('painelNovo'), estado=$('estadoNovo'), resultados=$('resultados')
 const {secao,chave}=document.querySelector('main').dataset
@@ -15,18 +16,13 @@ const agenda=(i,dia)=>base+'?data='+dia+'#'+i
 const rosto=p=>'<span class="avatar">'+avatar(p.id,p.sigla)+'</span>'
 const opcoes=itens=>itens.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('')
 const ordenar=(a,b)=>a[1].localeCompare(b[1],'pt-BR')
-const cache=new Map()
 let pessoas,lista,meses,orgaos,cobertura
 async function ler(url){
   const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
   if(!r.ok)throw Object.assign(Error(),{status:r.status})
   return r.json()
 }
-function calendario(mes){
-  if(cache.size>=3&&!cache.has(mes))cache.delete(cache.keys().next().value)
-  if(!cache.has(mes))cache.set(mes,comReserva(mes,()=>ler(api+mes+'.json')).catch(e=>{cache.delete(mes);throw e}))
-  return cache.get(mes)
-}
+const calendario=criarConsultaMensal(mes=>ler(api+mes+'.json'))
 async function lotes(itens,executar){
   let indice=0
   async function consumir(){
@@ -96,10 +92,10 @@ function buscar(){
     <label>Até<input type="date" name="ate" min="2022-10-09" max="9999-12-31" value="${inicial.ate}"></label>
     ${filtros()}
     <label>Tipo<select name="tipo"><option value="">Todos os tipos</option>${opcoes(Object.entries(tipos).slice(0,4))}</select></label>
-    <button>Buscar</button>
+    <button>${icon('search')}Buscar</button>
   </fieldset></form>
   <p class="cobertura-busca">Sem datas, buscamos nos últimos 30 dias. Períodos longos são consultados em blocos de até três meses, do mais recente para o mais antigo. Nomes informados pela CGU até ${periodo}, com cobertura parcial. A lista não confirma presença. Pode haver homônimos.</p>
-  <a href="${base}arquivo/">Explorar arquivo histórico →</a>`
+  <a class="acao-icone" href="${base}arquivo/">Explorar arquivo histórico ${icon('arrow-right')}</a>`
   const form=painel.querySelector('form')
   const anterior=document.createElement('button')
   anterior.type='button'
@@ -166,7 +162,7 @@ function buscar(){
       estado.textContent='Conferindo participantes nas fichas da CGU…'
       await lotes(pendentes,async r=>{
         try{
-          const ficha=await ler(api+'compromissos/'+r[0]+'/'+r[1]+'.json')
+          const {dados:ficha}=await consultarFicha(r[0]+'/'+r[1])
           const nomes=ficha.participantes.map(p=>p.nome)
           if(!nomes.length)semFicha++
           conferir(r,nomes)
@@ -252,7 +248,7 @@ function mudancas(){
   painel.innerHTML=`<form><fieldset>
     <label>Mês da agenda<select name="mes">${opcoes(meses.map(m=>[m,m.slice(5)+'/'+m.slice(0,4)]))}</select></label>
     <label>Mudança<select name="acao"><option value="">Todas</option>${opcoes(Object.entries(acoes))}</select></label>
-    ${filtros()}<button class="inteira">Consultar mudanças</button></fieldset></form>`
+    ${filtros()}<button class="inteira">${icon('history')}Consultar mudanças</button></fieldset></form>`
   estado.textContent='Horários de detecção em Brasília. A publicação oficial pode ter ocorrido antes. Ausência não confirma cancelamento.'
   ligar(painel.querySelector('form'),f=>{
     const grupo=lista.filter(p=>p.inicio.slice(0,7)<=f.mes&&(!p.fim||p.fim.slice(0,7)>=f.mes)&&
@@ -288,11 +284,11 @@ async function compromisso(){
     <a class="person" href="${agenda(i,dia)}">${rosto(p)}<span>${esc(p.nome)}<small>${esc(p.orgao)}</small></span></a>
     <p>${e?esc(quando(e))+' · Brasília':''}</p><h2>${esc(titulo)}</h2>
     <p>${e?'A agenda publicada não confirma presença.':erro?'Falha ao consultar a agenda. Tente novamente.':'O registro não aparece nos dados disponíveis. Isso não confirma cancelamento.'}</p>
-    <div class="acoes"><button id="linkEvento">Compartilhar link</button>${e?'<button class="leve" id="imagemEvento">Imagem</button>':''}</div>
+    <div class="acoes"><button id="linkEvento">${icon('share')}Compartilhar link</button>${e?`<button class="leve" id="imagemEvento">${icon('image')}Imagem</button>`:''}</div>
     <div class="conteudo-ficha" id="dados" role="status">Consultando ficha pública…</div>
-    <a href="https://eagendas.cgu.gov.br/agenda/${par.replace('/','/compromisso/')}">Ver ficha na CGU ↗</a>
+    <a class="acao-icone" href="https://eagendas.cgu.gov.br/agenda/${par.replace('/','/compromisso/')}">Ver ficha na CGU ${icon('arrow-up-right')}</a>
     <details><summary>Histórico de alterações</summary><p>Detecções do portal em Brasília, distintas das datas oficiais.</p><div id="historico"></div></details>
-    <div class="acoes"><a href="${agenda(i,dia)}">Ver agenda →</a><a href="${base}minha-agenda/?seguir=${i}">Acompanhar</a></div></article>`
+    <div class="acoes"><a class="acao-icone" href="${agenda(i,dia)}">${icon('calendar-days')}Ver agenda</a><a class="acao-icone" href="${base}minha-agenda/?seguir=${i}">${icon('heart')}Acompanhar</a></div></article>`
   $('linkEvento').onclick=async()=>{
     try{
       if(navigator.share)await navigator.share({title:document.title,url})
@@ -311,7 +307,7 @@ async function compromisso(){
       paginar(resultados,outros,linha)
     }
   }
-  try{$('dados').innerHTML=conteudoFicha(await ler(api+'compromissos/'+par+'.json'))}
+  try{$('dados').innerHTML=conteudoFicha((await consultarFicha(par)).dados,icon)}
   catch{$('dados').textContent='Detalhes indisponíveis no momento. Consulte a fonte oficial.'}
 }
 
@@ -326,7 +322,7 @@ function favoritos(){
   painel.innerHTML=`<article>
     <form><fieldset>
     <label>Acompanhar por<select id="campo"><option value="autoridades">Autoridade neste cargo</option><option value="orgaos">Órgão</option></select></label>
-    <label>Escolha<select id="escolha" required></select></label><button class="inteira">Adicionar à minha agenda</button></fieldset></form>
+    <label>Escolha<select id="escolha" required></select></label><button class="inteira">${icon('heart')}Adicionar à minha agenda</button></fieldset></form>
     <p>O órgão continua na seleção quando muda o titular. A autoridade fica vinculada apenas a este mandato.</p>
     <div id="favoritos"></div>
     </article>`
@@ -359,7 +355,7 @@ function favoritos(){
       const p=pessoas[i]
       const nome=grupo==='orgaos'?new Map(orgaos).get(i):p.nome+' · '+p.sigla+(p.fim&&p.fim<hoje?' · encerrado':'')
       btn.textContent=nome
-      btn.insertAdjacentHTML('beforeend','<span aria-hidden="true">×</span>')
+      btn.insertAdjacentHTML('beforeend',icon('close'))
       btn.setAttribute('aria-label','Remover '+nome)
       btn.onclick=()=>{selecao[grupo]=selecao[grupo].filter(id=>id!==i);salvar()}
       $('favoritos').append(btn)
