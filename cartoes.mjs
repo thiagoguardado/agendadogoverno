@@ -13,7 +13,7 @@ export function dadosImagem(imagem,podeEnviar){
   if(podeEnviar(comLegenda))return comLegenda
   return podeEnviar({files})?{files}:null
 }
-const site='https://thiagoguardado.github.io/agendadogoverno/'
+const site='https://thiagoguardado.github.io/horapublica/'
 const link=(id,dia)=>site+'?data='+dia+'#'+id
 export const nomeImagem=sigla=>'Agenda do Governo - '+sigla.replaceAll('/','-')+'.png'
 
