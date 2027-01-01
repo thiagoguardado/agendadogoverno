@@ -424,8 +424,11 @@ body:has(.cartoes[open]){overflow:hidden}
 .trio b{display:block;font:750 16px/1.24 var(--display);overflow-wrap:anywhere}
 .trio small{display:block;color:#496774;margin:5px 0;font-size:13px}
 .duracao{display:flex;align-items:center;gap:10px}
-.duracao strong{min-width:4.9em;font:800 21px var(--display);font-variant-numeric:tabular-nums;color:var(--green)}
-@media(max-width:1020px){
+/* A coluna de horas tem a mesma largura em todo o grupo, inclusive com totais mistos. */
+.trio{--coluna-horas:3.8em}
+.trio:has(.horas-longas){--coluna-horas:6.15em}
+.duracao strong{flex:0 0 var(--coluna-horas);min-width:0;white-space:nowrap;font:800 21px var(--display);font-variant-numeric:tabular-nums;color:var(--green)}
+@media(max-width:1100px){
   .trio{grid-template-columns:1fr;gap:8px}
   .destaques{padding:16px}
   .trio a{padding:12px}
@@ -475,7 +478,6 @@ body:has(.cartoes[open]){overflow:hidden}
 
 .horas-longas{white-space:nowrap;letter-spacing:-.02em}
 .horas-longas span{font-size:.65em;font-weight:650;letter-spacing:0}
-.duracao:has(.horas-longas) strong{min-width:6.4em}
 @media(max-width:1240px){
   .metricas:has(.horas-longas) .metric{container-type:inline-size;display:grid;grid-template-columns:auto 1fr;gap:7px;align-items:center}
   .metricas:has(.horas-longas) .metric>div{display:contents}
@@ -613,9 +615,9 @@ a.achado:hover strong,.achado a:hover{color:var(--green)}
 
 /* A mesma escala por período na lista e nos destaques. */
 .mini{display:block;width:100%;height:21px;min-width:0}
+.agenda-dia>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
 .agenda-dia .mini{margin-top:7px;max-width:360px}
 .duracao .mini{flex:1;height:18px}
-.duracao strong,.duracao:has(.horas-longas) strong{min-width:0;flex:none}
 .estat{--tamanho:25px;grid-template-columns:minmax(0,1.6fr) 170px minmax(0,1fr) 20px;row-gap:3px}
 .estat .person,.estat>.icon{grid-row:1/3}
 .estat>.icon{grid-column:4}
@@ -626,7 +628,7 @@ a.achado:hover strong,.achado a:hover{color:var(--green)}
 details.explica{margin:12px 0 20px;font-size:14px}
 .explica summary{cursor:pointer;color:var(--green);font-weight:650}
 @media(max-width:860px){
-  .row.estat{--tamanho:clamp(19px,5.6vw,24px);grid-template-columns:minmax(max-content,42%) minmax(0,1fr);column-gap:12px}
+  .row.estat{--tamanho:clamp(19px,5.6vw,24px);grid-template-columns:max(42%,calc(var(--tamanho)*6.15)) minmax(0,1fr);column-gap:12px}
   .estat .person{grid-area:1/1/2/3;margin-bottom:7px}
   .row.estat>.num{grid-area:2/1}
   .estat .serie{grid-area:2/2}
@@ -679,4 +681,8 @@ details.explica{margin:12px 0 20px;font-size:14px}
   #orgaoPerfil{font-size:14px}
   #acoesPerfil{margin:0;gap:8px}
   #acoesPerfil a{padding:0 11px;font-size:13px;min-height:44px}
+}
+@media(max-width:365px),(min-width:1101px) and (max-width:1200px){
+  .trio .avatar{width:44px;height:44px}
+  .trio a{gap:8px;padding:10px}
 }
