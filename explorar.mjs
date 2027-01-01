@@ -1,4 +1,4 @@
-import {api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
+import {comReserva,periodoBusca,api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
 import {esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs'
 import {brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs'
 import {avatar} from './retratos.mjs'
@@ -19,12 +19,12 @@ const cache=new Map()
 let pessoas,lista,meses,orgaos,cobertura
 async function ler(url){
   const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
-  if(!r.ok)throw Error()
+  if(!r.ok)throw Object.assign(Error(),{status:r.status})
   return r.json()
 }
 function calendario(mes){
   if(cache.size>=3&&!cache.has(mes))cache.delete(cache.keys().next().value)
-  if(!cache.has(mes))cache.set(mes,ler(api+mes+'.json').catch(e=>{cache.delete(mes);throw e}))
+  if(!cache.has(mes))cache.set(mes,comReserva(mes,()=>ler(api+mes+'.json')).catch(e=>{cache.delete(mes);throw e}))
   return cache.get(mes)
 }
 async function lotes(itens,executar){
@@ -86,24 +86,46 @@ function linhas(dados,mes){
   return itens
 }
 function buscar(){
+  const inicial=periodoBusca('','',hoje)
   const ultimo=cobertura.at(-1)
   const periodo=ultimo?ultimo.slice(5)+'/'+ultimo.slice(0,4):'período indisponível'
   painel.innerHTML=`<form><fieldset>
     <label class="inteira">Assunto ou participante<input type="search" name="termo" placeholder="Digite um tema ou nome" maxlength="150"></label>
     <label class="inteira">Pesquisar em<select name="campo"><option value="">Títulos e participantes</option><option value="pessoas">Somente participantes</option><option value="titulos">Somente títulos</option></select></label>
-    <label>De<input type="date" name="de" min="2022-10-09"></label>
-    <label>Até<input type="date" name="ate" min="2022-10-09"></label>
+    <label>De<input type="date" name="de" min="2022-10-09" max="9999-12-31" value="${inicial.de}"></label>
+    <label>Até<input type="date" name="ate" min="2022-10-09" max="9999-12-31" value="${inicial.ate}"></label>
     ${filtros()}
     <label>Tipo<select name="tipo"><option value="">Todos os tipos</option>${opcoes(Object.entries(tipos).slice(0,4))}</select></label>
     <button>Buscar</button>
   </fieldset></form>
-  <p class="cobertura-busca">Sem datas, a busca inclui todo o acervo. Nomes informados pela CGU até ${periodo}, com cobertura parcial. A lista não confirma presença. Pode haver homônimos.</p>
+  <p class="cobertura-busca">Sem datas, buscamos nos últimos 30 dias. Períodos longos são consultados em blocos de até três meses, do mais recente para o mais antigo. Nomes informados pela CGU até ${periodo}, com cobertura parcial. A lista não confirma presença. Pode haver homônimos.</p>
   <a href="${base}arquivo/">Explorar arquivo histórico →</a>`
-  ligar(painel.querySelector('form'),async f=>{
-    if(f.de&&f.ate&&f.de>f.ate){estado.textContent='A data inicial precisa vir antes da final.';return}
+  const form=painel.querySelector('form')
+  const anterior=document.createElement('button')
+  anterior.type='button'
+  anterior.className='leve'
+  anterior.hidden=true
+  estado.after(anterior)
+  let continuar=''
+  form.oninput=()=>{anterior.hidden=true;continuar=''}
+  anterior.onclick=()=>{
+    continuar=anterior.dataset.ate
+    form.requestSubmit()
+  }
+  ligar(form,async f=>{
+    const ate=continuar||f.ate
+    continuar=''
+    anterior.hidden=true
+    let bloco
+    try{bloco=periodoBusca(f.de,ate,hoje)}
+    catch(e){estado.textContent=e.message;return}
+    if(!f.de)form.elements.de.value=bloco.de
+    if(!f.ate)form.elements.ate.value=bloco.ate
+    f.de=bloco.de
+    f.ate=bloco.ate
     const termo=f.termo.trim()
     if(!termo&&f.campo==='pessoas'){estado.textContent='Digite o nome de um participante.';return}
-    const selecionados=meses.filter(m=>(!f.de||m>=f.de.slice(0,7))&&(!f.ate||m<=f.ate.slice(0,7)))
+    const selecionados=meses.filter(m=>m>=f.de.slice(0,7)&&m<=f.ate.slice(0,7))
     const combina=pesquisa(termo)
     const buscarNomes=termo&&f.campo!=='titulos'
     const encontrados=new Map(), pendentes=[]
@@ -152,7 +174,12 @@ function buscar(){
       })
     }else semFicha=pendentes.length
     const itens=[...encontrados.values()].sort((a,b)=>b[2].localeCompare(a[2])||b[1]-a[1])
-    estado.textContent=(itens.length?numero(itens.length)+(itens.length===1?' resultado':' resultados'):'Nenhum resultado nos dados consultados.')+
+    if(bloco.anterior){
+      anterior.dataset.ate=bloco.anterior
+      anterior.textContent='Buscar período anterior até '+data(bloco.anterior)
+      anterior.hidden=false
+    }
+    estado.textContent=data(f.de)+' a '+data(f.ate)+' · '+(itens.length?numero(itens.length)+(itens.length===1?' resultado':' resultados'):'Nenhum resultado nos dados consultados.')+
       (erros?' Consulta incompleta. Tente novamente.':'')+
       (semFicha?' Sem dados de participantes em '+numero(semFicha)+(semFicha===1?' compromisso.':' compromissos.'):'')+
       (pendentes.length>15?' Filtre por data ou autoridade para consultar até 15 fichas fora do índice por busca.':'')
@@ -178,23 +205,39 @@ async function historico(alvo,grupo,mes,evento='',acao=''){
   alvo.innerHTML='<p role="status">Consultando alterações…</p>'
   const registros=[]
   let faltas=0
-  const dados=await calendario(mes).catch(()=>({}))
+  let conjunto
+  if(grupo.length>1){
+    const salvo=consultas.get(mes)
+    try{
+      conjunto=salvo&&Date.now()-salvo.instante<300000?salvo.h:await ler(api+'mudancas/'+mes+'.json')
+      if(conjunto.mes!==mes||!conjunto.agendas)throw Error()
+      if(conjunto!==salvo?.h)consultas.set(mes,{h:conjunto,instante:Date.now()})
+    }catch(e){
+      // A prévia usa o Worker publicado, que pode ainda não ter a rota em lote.
+      if(e.status!==404||!document.querySelector('.previa')){
+        alvo.textContent='Não foi possível consultar as mudanças. Tente novamente.'
+        return
+      }
+    }
+  }
+  const dados=conjunto?{}:await calendario(mes).catch(()=>({}))
   let feitos=0
   await lotes(grupo,async p=>{
     try{
-      const h=await lerHistorico(mes,p.id)
+      const h=conjunto?conjunto.agendas[p.id]:await lerHistorico(mes,p.id)
       if(!h.ultimaColeta||h.parcial||h.falha)faltas++
       const titulos=new Map(dados[p.id]?.eventos.map(e=>[e.id,e.titulo])||[])
       for(const m of h.itens){
         if((!evento||m.evento===evento)&&(!acao||m.acao===acao)&&/^compromisso-\d+$/.test(m.evento))
-          registros.push({m,p,titulo:titulos.get(m.evento)})
+          registros.push({m,p,titulo:m.titulo||titulos.get(m.evento)})
       }
     }catch{faltas++}
     feitos++
     if(grupo.length>1)alvo.firstElementChild.textContent=`Consultando agendas · ${feitos} de ${grupo.length}`
   })
   registros.sort((a,b)=>b.m.observado.localeCompare(a.m.observado))
-  alvo.innerHTML=`<p>${registros.length?registros.length===1?'1 mudança detectada.':numero(registros.length)+' mudanças detectadas.':'Sem mudanças registradas nesta consulta.'}
+  alvo.innerHTML=`<p>${registros.length?registros.length===1?'1 mudança detectada.':numero(registros.length)+' mudanças detectadas.':faltas||conjunto?.parcial?'Nenhuma mudança encontrada nos dados disponíveis.':'Sem mudanças registradas nesta consulta.'}
+    ${conjunto?.parcial?'A consulta geral considera até 500 alterações recentes do mês. Selecione uma autoridade para ver o histórico individual.':''}
     ${faltas?'Cobertura parcial ou indisponível em '+faltas+' de '+grupo.length+' agendas.':''}</p>`
   paginar(alvo,registros,({m,p,titulo})=>{
     const id=+m.evento.slice(12)

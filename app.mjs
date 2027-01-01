@@ -1,5 +1,5 @@
 import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
-import {caminho} from './portal.mjs'
+import {caminho,comReserva} from './portal.mjs'
 import {avatar} from './retratos.mjs'
 import {numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
@@ -569,16 +569,29 @@ function desenhar(carregando){
     <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
     <div>${stats&&!p.erro&&!(hoje&&atrasado(p))?barraHoras(p.minutos,max,p.compromissos.length,p.eventos):destaque(p,hoje)}</div>
     <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
-  if(busca.value.trim())lista.insertAdjacentHTML('afterbegin','<p><a href="buscar/">Buscar participantes em todo o acervo →</a></p>')
+  if(busca.value.trim())lista.insertAdjacentHTML('afterbegin','<p><a href="buscar/">Buscar por participante ou assunto →</a></p>')
   if(!stats && dia.value>='2023-01-01' && !busca.value.trim() && !filtro.value){
     const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
     lista.insertAdjacentHTML('beforeend',`<p class="presidencia"><a href="${planalto}" target="_blank" rel="noopener noreferrer">Agenda do presidente no Planalto ${icon('arrow-up-right')}</a> <span>Consulta externa · Fora dos totais</span></p>`)
   }
 }
-async function consultarMes(alvo){
-  const res=await fetch('https://horapublica.thiagoguardado.workers.dev/api/'+alvo+'.json',{cache:'no-store',signal:AbortSignal.timeout(20000)})
-  if(!res.ok) throw Error()
-  return res.json()
+const mesesRecentes=new Map()
+function consultarMes(alvo){
+  const salvo=mesesRecentes.get(alvo)
+  if(salvo&&Date.now()-salvo.inicio<300000)return salvo.pedido
+  const consulta={inicio:Date.now()}
+  consulta.pedido=comReserva(alvo,async()=>{
+    const res=await fetch('https://horapublica.thiagoguardado.workers.dev/api/'+alvo+'.json',{signal:AbortSignal.timeout(10000)})
+    if(!res.ok)throw Error()
+    return res.json()
+  }).catch(erro=>{
+    if(mesesRecentes.get(alvo)===consulta)mesesRecentes.delete(alvo)
+    throw erro
+  })
+  mesesRecentes.delete(alvo)
+  if(mesesRecentes.size>=3)mesesRecentes.delete(mesesRecentes.keys().next().value)
+  mesesRecentes.set(alvo,consulta)
+  return consulta.pedido
 }
 async function carregar(){
   const token=++pedido, alvo=dia.value.slice(0,7)
@@ -640,5 +653,15 @@ window.onhashchange=()=>{
     }
   })
 }
-setInterval(()=>{if(automatico)dia.value=brasilia().slice(0,10);carregar()},60000)
+// O relógio e os estados mudam a cada minuto. O calendário é reutilizado por cinco.
+function atualizarVisivel(){
+  if(document.hidden)return
+  if(automatico)dia.value=brasilia().slice(0,10)
+  carregar()
+}
+function acompanhar(){
+  setInterval(atualizarVisivel,60000)
+  document.addEventListener('visibilitychange',atualizarVisivel)
+}
+acompanhar()
 carregar()

@@ -516,3 +516,4 @@ a.achado:hover strong,.achado a:hover{color:var(--green)}
 #estadoNovo{scroll-margin-top:18px}
 .explorar .cobertura-busca{font-size:14px;margin-bottom:8px}
 .achado .participante{justify-self:start;color:#006451;background:#e2f6f0;font-size:14px;font-weight:650;padding:5px 10px;border-radius:9px}
+.reserva{padding:12px 5%;background:#fff0cb;color:var(--ink);text-align:center;font-size:14px}
