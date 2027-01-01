@@ -46,13 +46,28 @@ export function resumo(p, dia, agora) {
 }
 
 // Considera apenas dias encerrados e já alcançados pela última coleta válida.
+// Conta cada compromisso uma vez por vínculo, mesmo quando atravessa a meia-noite.
+function distribuicao(n){
+  const ids=new Set(), inicios=Array(n).fill(0), tipos=Object.create(null)
+  function registrar(eventos,data,i){
+    for(const e of eventos){
+      if(ids.has(e.id))continue
+      ids.add(e.id)
+      const tipo=e.tipo||'outro'
+      tipos[tipo]=(tipos[tipo]||0)+1
+      if(e.inicio.startsWith(data))inicios[i]++
+    }
+  }
+  return {registrar,resultado:()=>({total:ids.size,inicios,tipos})}
+}
+
 export function mensal(p, mes, agora) {
   const limite = [agora,p.coleta||''].sort()[0].slice(0,10)
   const fim = new Date(Date.parse(mes+'-01') + 32*86400000)
   fim.setUTCDate(0)
   let minutos=0, sem=0, uteis=0, dias=0
   const serie=Array(fim.getUTCDate()).fill(null)
-  const ids=new Set()
+  const dist=distribuicao(serie.length)
   if (!p.erro) for(let n=1;n<=fim.getUTCDate();n++){
     const data=mes+'-'+String(n).padStart(2,'0')
     if(!emExercicio(p,data) || data>=limite) continue
@@ -60,13 +75,13 @@ export function mensal(p, mes, agora) {
     serie[n-1]=r.minutos
     dias++
     minutos+=r.minutos
-    r.compromissos.forEach(e=>ids.add(e.id))
+    dist.registrar(r.compromissos,data,n-1)
     const semana=new Date(data).getUTCDay()
     if(semana===0||semana===6||r.eventos.some(e=>e.tipo==='afastamento'&&e.diaInteiro)) continue
     uteis++
     if(!r.compromissos.length) sem++
   }
-  return {...p,minutos,sem,uteis,dias,serie,total:ids.size}
+  return {...p,minutos,sem,uteis,dias,serie,...dist.resultado()}
 }
 
 export const emExercicio = (p,dia) =>
@@ -95,7 +110,7 @@ export function csvMudancas(id,itens){
 
 // Sete dias completos anteriores à seleção. O vínculo e a cobertura são verificados dia a dia.
 export async function semana(id,data,consultar,agora=brasilia()){
-  const dias=[], ids=new Set()
+  const dias=[], dist=distribuicao(7)
   let mes, pessoa, minutos=0
   for(let n=7;n>0;n--){
     const dia=anterior(data,n)
@@ -107,10 +122,10 @@ export async function semana(id,data,consultar,agora=brasilia()){
        dia>=agora.slice(0,10) || dia>=pessoa.coleta.slice(0,10)) return null
     const r=resumo(pessoa,dia,agora)
     minutos+=r.minutos
-    r.compromissos.forEach(e=>ids.add(e.id))
+    dist.registrar(r.compromissos,dia,dias.length)
     dias.push({dia,minutos:r.minutos,total:r.compromissos.length})
   }
-  return {dias,minutos,total:ids.size}
+  return {dias,minutos,...dist.resultado()}
 }
 
 export const anterior=(data,n)=>new Date(Date.parse(data)-n*86400000).toISOString().slice(0,10)
@@ -127,7 +142,7 @@ export async function compararSemana(data,consultar,agora=brasilia()){
   for(const p of pessoas){
     const r=await semana(p.id,data,m=>meses.get(m),agora)
     if(r)itens.push({id:p.id,nome:p.nome,orgao:p.orgao,sigla:p.sigla,minutos:r.minutos,
-      dias:7,serie:r.dias.map(d=>d.minutos),total:r.total,perfil:r.dias.find(d=>d.total)?.dia||fim})
+      dias:7,inicios:r.inicios,tipos:r.tipos,serie:r.dias.map(d=>d.minutos),total:r.total,perfil:r.dias.find(d=>d.total)?.dia||fim})
   }
   return {itens,inicio,fim,excluidas:pessoas.length-itens.length}
 }

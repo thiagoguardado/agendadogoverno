@@ -1,6 +1,6 @@
 import {site,base} from './portal.mjs'
 import {avatar} from './retratos.mjs'
-import {tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs'
+import {tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs?v=periodos2'
 
 export {semana}
 const dataBR=s=>s.split('-').reverse().join('/')

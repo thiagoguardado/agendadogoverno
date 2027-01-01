@@ -1,7 +1,7 @@
 import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
 import {historicoPublico,intervalo as intervaloConsulta,atualizarFaixa,economia,conferirLimite,caminho,consultarFicha,criarConsultaMensal} from './portal.mjs'
 import {avatar} from './retratos.mjs'
-import {escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
+import {escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=periodos2'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 function horasVisuais(minutos){
@@ -280,20 +280,47 @@ function graficos(eventos) {
     if(!e.diaInteiro&&e.inicio.startsWith(dia.value)) horas[Number(e.inicio.slice(11,13))]++
     tiposDoDia[tipo(e)]=(tiposDoDia[tipo(e)]||0)+1
   }
-  const max=Math.max(...horas,1)
-  const barras=horas.map((n,h)=>`<div tabindex="0" aria-label="${h}h, ${quantidade(n)}" data-tip="${h}h · ${n}">
-    <i style="height:${100*n/max}%" class="${n===max?'pico':''}"></i><small>${h%3?'':h+'h'}</small></div>`).join('')
+  return desenharGraficos('Inícios por horário',horas,tiposDoDia,h=>h+'h',3)
+}
+
+function graficosPeriodo(itens,periodo){
+  if(!itens.length||itens.some(p=>!p.inicios||!p.tipos))return ''
+  const valores=Array(itens[0].inicios.length).fill(null), contagem={}
+  for(const p of itens){
+    p.serie.forEach((minutos,i)=>{
+      if(minutos!=null)valores[i]=(valores[i]??0)+p.inicios[i]
+    })
+    for(const [chave,n] of Object.entries(p.tipos)){
+      const nome=Object.hasOwn(tipos,chave)?tipos[chave]:'Outro'
+      contagem[nome]=(contagem[nome]||0)+n
+    }
+  }
+  const meses='jan fev mar abr mai jun jul ago set out nov dez'.split(' ')
+  const rotulo=i=>periodo==='ano'?meses[i]:periodo==='semana'?dataBR(anterior(dia.value,7-i)).slice(0,5):String(i+1)
+  return desenharGraficos(periodo==='ano'?'Inícios por mês':'Inícios por dia',valores,contagem,rotulo,
+    periodo==='ano'?2:periodo==='semana'?1:5)
+}
+
+function desenharGraficos(titulo,valores,contagem,rotulo,passo){
+  const quantidadeTotal=Object.values(contagem).reduce((a,b)=>a+b,0)
+  if(!quantidadeTotal)return ''
+  const max=Math.max(...valores,1)
+  const barras=valores.map((n,i)=>{
+    const nome=rotulo(i), descricao=n==null?'Sem dados':quantidade(n)
+    return `<div tabindex="0" class="${n==null?'lacuna':''}" aria-label="${nome}, ${descricao}" data-tip="${nome} · ${n??'Sem dados'}">
+      <i style="height:${100*n/max}%" class="${n===max?'pico':''}"></i><small>${i%passo||passo===5&&i>valores.length-3?'':nome}</small></div>`
+  }).join('')
   const cores=['#109981','#25556a','#f7bd4d','#7799cc','#bd7eac']
   let total=0
   const gradiente=[], legenda=[]
-  Object.entries(tiposDoDia).sort((a,b)=>b[1]-a[1]).forEach(([t,n],i)=>{
+  Object.entries(contagem).sort((a,b)=>b[1]-a[1]).forEach(([t,n],i)=>{
     const inicio=total, cor=cores[i%cores.length]
-    total+=100*n/eventos.length
+    total+=100*n/quantidadeTotal
     gradiente.push(cor+' '+inicio+'% '+total+'%')
-    legenda.push(`<p><i style="background:${cor}"></i>${t}<b>${n}</b></p>`)
+    legenda.push(`<p><i style="background:${cor}"></i>${t}<b>${numero(n)}</b></p>`)
   })
-  return `<div class="charts"><article><h3>Inícios por horário</h3><div class="bars">${barras}</div></article>
-    <article><h3>Tipos de compromisso</h3><div class="mix"><div class="donut" style="background:conic-gradient(${gradiente})"><strong>${eventos.length}</strong></div><div>${legenda.join('')}</div></div></article></div>`
+  return `<div class="charts"><article><h3>${titulo}</h3><div class="bars${valores.length===7?' sete':''}">${barras}</div></article>
+    <article><h3>Tipos de compromisso</h3><div class="mix"><div class="donut${quantidadeTotal>=1000?' muitos':''}" style="background:conic-gradient(${gradiente})"><strong>${numero(quantidadeTotal)}</strong></div><div>${legenda.join('')}</div></div></article></div>`
 }
 
 const dataBR=s=>s.split('-').reverse().join('/')
@@ -308,7 +335,7 @@ function realcar(itens,periodo){
   abas.insertAdjacentHTML('afterend',`<article class="destaques">
     <div class="bar"><div><small>${esc(periodo)}</small><h2>Mais horas agendadas</h2></div>
     <button id="cardDestaques" aria-haspopup="dialog" aria-label="Compartilhar imagem dos destaques">${imagem} Imagem</button></div>
-    <div class="trio">${registros.map(p=>`<a href="?data=${p.perfil}#${p.id}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
+    <div class="trio${grupo.some(p=>p.minutos>=6000)?' totais-longos':''}">${registros.map(p=>`<a href="?data=${p.perfil}#${p.id}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
       ${selo(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.sigla)} · ${p.detalhe}</small>
       <div class="duracao"><strong>${horasVisuais(p.minutos)}</strong>${mini(p,maximo)}</div></div>
     </a>`).join('')}</div>
@@ -352,7 +379,7 @@ async function painelSemana(){
   itens.sort((a,b)=>b.minutos-a.minutos||a.nome.localeCompare(b.nome,'pt-BR'))
   const maior=escala(itens)
   $('painel').innerHTML=metricas([[itens.length,'Autoridades','users-round'],[itens.reduce((n,p)=>n+p.total,0),'Compromissos','calendar-check-2'],
-    [itens.filter(p=>p.total).length,'Com compromissos','calendar-range'],[horasVisuais(soma(itens)),'Horas agendadas','clock-3']])+abas()+
+    [itens.filter(p=>p.total).length,'Com compromissos','calendar-range'],[horasVisuais(soma(itens)),'Horas agendadas','clock-3']])+abas()+graficosPeriodo(itens,'semana')+
     metodo(`7 dias completos · ${excluidas?excluidas+' agendas excluídas':'Como calculamos'}`,
       'Só entram titulares com dados nos sete dias anteriores à data escolhida. Horários simultâneos contam uma vez. O Banco Central participa apenas da lista geral.')
   realcar(itens,periodoSemana(data))
@@ -366,7 +393,7 @@ function comparativo(agora) {
   const total=validas.reduce((n,p)=>n+p.total,0)
   const sem=validas.reduce((n,p)=>n+p.sem,0)
   $('painel').innerHTML=metricas([[validas.length,'Com dados','users-round'],[total,'Compromissos','calendar-check-2'],
-    [sem,'Dias sem registros','calendar-x-2'],[horasVisuais(soma(validas)),'Horas agendadas','clock-3']])+abas()+
+    [sem,'Dias sem registros','calendar-x-2'],[horasVisuais(soma(validas)),'Horas agendadas','clock-3']])+abas()+graficosPeriodo(validas,'mes')+
     metodo('Cobertura parcial · Como contamos os dias',
       `Cada titular entra nos dias encerrados antes da última coleta válida. Dias sem registros incluem feriados de segunda a sexta e excluem afastamentos integrais. ${regraDuracao}`)
   realcar(validas.map(p=>({...p,perfil:diaDoPerfil(p,dia.value)})), $('data').textContent)
@@ -411,7 +438,7 @@ async function compararAno(ano){
   const opcoes=[...orgaos].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR')).map(([s,n])=>
     `<option value="${esc(s)}" ${pasta===s?'selected':''}>${esc(n)}</option>`).join('')
   $('painel').innerHTML=metricas([[itens.length,'Mandatos','users-round'],[total('total'),'Compromissos','calendar-check-2'],
-    [total('sem'),'Dias sem registros','calendar-x-2'],[horasVisuais(total('minutos')),'Horas agendadas','clock-3']])+abas()+
+    [total('sem'),'Dias sem registros','calendar-x-2'],[horasVisuais(total('minutos')),'Horas agendadas','clock-3']])+abas()+graficosPeriodo(itens,'ano')+
     metodo(`Cobertura parcial · ${anual.meses} meses${anual.falhas?' · '+anual.falhas+' consultas excluídas por falha':''}`,
       `Cada compromisso conta uma vez por titular. A média inclui fins de semana. Dias sem registros contam de segunda a sexta, exceto afastamentos integrais. ${regraDuracao}`)
   if(!pasta)realcar(itens.map(p=>({...p,perfil:p.perfil||p.primeiro})),ano)
