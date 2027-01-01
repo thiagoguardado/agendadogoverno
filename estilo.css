@@ -32,14 +32,28 @@ h2{font-size:24px}
 h3{font-size:18px;letter-spacing:-.02em}
 input,select,button{font:inherit;color:inherit;border:0;min-width:0;background:none}
 button,select{cursor:pointer}
-.datas{gap:6px}
-.datas button,.datas label{background:#143d4acc;border:1px solid #ffffff55;color:white;border-radius:10px;height:41px;font-size:14px;justify-content:center;font-weight:650;padding:0 10px}
-.datas label{position:relative;gap:8px;padding:0 15px}
+.datas{display:flex;gap:0;width:min(100%,408px);background:white;color:var(--ink);border-radius:15px;
+  padding:4px;box-shadow:0 3px 12px #09293614,0 0 0 1px #1537460d}
+.datas button,.datas label{min-height:46px;justify-content:center;font-size:15px;font-weight:700;border-radius:11px;cursor:pointer}
+.datas button{width:46px;flex:none;padding:0;color:var(--green)}
+.datas button:hover,.datas label:hover{background:#eff8f6}
+.datas label{position:relative;flex:1;min-width:0;gap:8px}
+.datas label .icon{width:18px;height:18px;color:var(--green)}
+.datas label .abrir-data{transform:rotate(90deg);width:15px}
+.datas button:is(#antes,#depois){position:relative}
+#antes:after,#depois:before{content:'';position:absolute;right:0;height:21px;width:1px;background:var(--border)}
+#depois:before{left:0}
 #data:first-letter{text-transform:uppercase}
 #dia,#dia::-webkit-calendar-picker-indicator{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-label:focus-within{outline:3px solid #3abbaa}
-#hoje{background:#f6fffc;color:#124858;padding:0 18px;margin-left:5px}
-.datas button:hover,#hoje:hover{background:#007965;color:white}
+label:focus-within,.datas button:focus-visible{outline:3px solid #3abbaa}
+.datas #hoje{width:auto;background:#def5ee;min-height:44px;margin:0 5px 0 0;padding:0 12px;font-size:14px}
+.datas #hoje:hover{color:white;background:var(--green)}
+#envio{width:min(92%,375px);padding:16px 20px 12px;border:0;border-radius:20px;color:var(--ink);box-shadow:0 18px 60px #05233042}
+#envio::backdrop{background:#09273399}
+#envio h2{font-size:20px}
+#envio .bar button{width:44px;height:44px;justify-content:center;color:var(--muted)}
+#envio>button{width:100%;padding:17px 0;text-align:left;color:var(--green);font-weight:650;border-top:1px solid var(--border)}
+#envio>button:hover{background:#eff8f6}
 main.wrap{position:relative;margin-top:-49px}
 .metricas{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
 .metric,article,.row,.evento{background:white;border:1px solid var(--border);border-radius:17px;box-shadow:0 3px 6px #16394405}
@@ -131,12 +145,11 @@ article{padding:18px}
 }
 @media(max-width:860px){
 .metricas{grid-template-columns:1fr 1fr}
-.filtros,.detalhes,footer{display:flex;align-items:stretch;flex-direction:column}
+.filtros,.detalhes{display:flex;align-items:stretch;flex-direction:column}
 .fields label:first-child,.fields input{flex:1}
 .row{grid-template-columns:1fr 130px 16px}
 .row>div:nth-child(2){grid-column:1/-1;grid-row:2}
 .charts{grid-template-columns:1fr}
-footer{align-items:center}
 }
 @media(max-width:600px){
 .wrap{width:92%}
@@ -146,10 +159,10 @@ footer{align-items:center}
 #relogio .icon{display:none}
 .hero .wrap{padding:20px 0 var(--paisagem)}
 h1{max-width:100%;font-size:30px;margin:8px 0 15px}
-.datas{gap:4px}
-.datas label,.datas button,#hoje{padding:0 7px;font-size:12px;height:36px;margin:0}
-.datas label{flex:auto;gap:4px}
-.datas .icon{width:16px}
+.datas{width:100%}
+.datas label{font-size:clamp(13px,3.8vw,15px);gap:6px}
+.datas button{width:44px}
+.datas #hoje{font-size:13px;padding:0 10px}
 .metric{padding:13px 9px;gap:7px;font-size:11px;border-radius:12px}
 .metric strong{font-size:23px}
 .selo{width:36px;height:36px;border-radius:11px}
@@ -201,22 +214,49 @@ h1{max-width:100%}
 .sobre summary{cursor:pointer;padding:13px 0;font-weight:650;color:var(--green)}
 .sobre details p{font-size:15px}
 .sobre a{font-weight:700}
-footer{text-align:center}
 footer a{font-weight:600}
-footer.bar{flex-wrap:wrap}
-footer .support{display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:14px;font-weight:600;color:inherit;text-decoration:none}
-footer .support svg{flex:none;color:var(--green)}
-footer .support:is(:hover,:focus-visible){color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.rodape{display:grid;grid-template-columns:1fr auto;gap:12px 20px;align-items:center;margin:40px 0 22px;padding-top:22px}
+.rodape .assinatura{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}
+.rodape .logo{gap:9px;color:var(--ink);font-weight:800;letter-spacing:-.6px}
+.assinatura span{font-size:13px}
+.rodape .support{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;min-height:44px;
+  border-radius:12px;background:#e0f3ee;color:var(--green);font-weight:700}
+.rodape .support .icon{width:17px}
+.rodape .support:hover{background:#c9eee3}
+.rodape .independencia,.links-rodape{grid-column:1/-1}
+.links-rodape{display:grid;grid-template-columns:auto auto 1fr;align-items:start;column-gap:26px;border-top:1px solid var(--border);padding-top:6px}
+.links-rodape>a,.rodape summary{display:flex;align-items:center;gap:4px;min-height:44px;color:var(--green);font-weight:650;cursor:pointer}
+.links-rodape .icon{height:15px;width:15px}
+.rodape summary::-webkit-details-marker{display:none}
+.rodape summary:after{content:'';width:6px;height:6px;margin:-3px 2px 0 5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0}
+.rodape details[open] summary:after{transform:rotate(225deg);margin-top:3px}
+.links-rodape>a{grid-area:1/1;z-index:1}
+.links-rodape>a+a{grid-column:2}
+.rodape .privacidade{grid-area:1/1/2/-1}
+.rodape summary{width:fit-content;margin-left:auto}
+.rodape .privacidade p{font-size:14px;max-width:74ch;margin:4px 0 12px;line-height:1.6}
+@media(max-width:600px){
+  .rodape{gap:14px 6px;margin:30px 0 8px}
+  .rodape .assinatura{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+  .rodape .support{font-size:13px;padding:0 10px}
+  .rodape .logo{font-size:16px}
+  .rodape .logo img{width:26px;height:26px}
+  .links-rodape{font-size:clamp(12px,3.5vw,14px);column-gap:clamp(7px,5vw - 9px,21px)}
+  .rodape .independencia{text-wrap:balance}
+}
 .abas{display:flex;gap:5px;margin:22px 0;padding:4px;border:1px solid var(--border);border-radius:14px;width:fit-content;background:white}
 .abas a{font-weight:700;padding:8px 28px;border-radius:10px}
 .abas .ativa{background:var(--green);color:white}
 .explica{font-size:15px;color:var(--muted);line-height:1.65}
 .mes-titulo{margin:26px 0 16px}
 #arquivo{display:block;text-align:center;margin:20px auto;font-size:14px;font-weight:650;text-wrap:balance}
-#linkDia{position:relative;flex:none;gap:0;width:40px;padding:0}
-#linkDia span:not(:empty){position:absolute;right:0;top:105%;padding:6px 10px;background:white;border-radius:9px;color:var(--green);white-space:nowrap;z-index:1}
-@media(max-width:600px){#linkDia{width:36px}.datas label{min-width:0;padding-inline:4px}}
-@media(max-width:365px){.datas label .icon{display:none}.datas label{font-size:11px}}
+@media(max-width:365px){
+  .datas label{gap:4px}
+  .datas:has(#hoje:not([hidden])) .abrir-data{display:none}
+  .datas #hoje{padding:0 7px}
+  .datas.semana label{font-size:12px}
+}
+
 #pasta{background:white;border:1px solid var(--border);border-radius:10px;font-size:14px;padding:12px;width:min(410px,100%)}
 .mensal .track{margin-top:7px}
 @media(max-width:430px){.abas a{padding:8px 21px}}
@@ -268,10 +308,6 @@ footer .support:is(:hover,:focus-visible){color:var(--green);text-decoration:und
 .mudancas del{color:var(--muted)}
 .mudancas .mais{margin:auto}
 
-.privacidade{font-size:14px;color:var(--muted);padding:0 0 24px;margin-top:14px}
-.privacidade summary{cursor:pointer;width:fit-content;margin:auto;color:var(--green);font-weight:700;padding:8px}
-.privacidade p{max-width:74ch;margin:10px auto;line-height:1.6}
-.privacidade a{font-weight:600}
 
 .ficha{min-width:0}
 .ficha summary{cursor:pointer;list-style:none}
@@ -400,6 +436,18 @@ body:has(.cartoes[open]){overflow:hidden}
   .duracao strong{font-size:18px}
 }
 
+.capa:before{opacity:.7}
+.capa .wrap{padding-bottom:73px}
+@media(max-width:600px){
+  .capa .wrap{padding:16px 0 0}
+  .capa:before{height:clamp(88px,26vw,120px);bottom:0;opacity:.55;mask-image:linear-gradient(to right,transparent 28%,black 79%)}
+  .capa #cobertura{margin:2px 0 0;font-size:13px}
+  .capa .datas{position:relative;top:24px}
+  .capa+.wrap{margin-top:38px}
+  .capa:has(.datas[hidden]) .wrap{padding-bottom:28px}
+  .capa:has(.datas[hidden])+.wrap{margin-top:-8px}
+  .capa .compartilhar{border-radius:50%}
+}
 .barra-titulo.cabecalho{display:grid;grid-template-columns:minmax(0,1fr) auto}
 .cabecalho .compartilhar{grid-area:1/2}
 #titulo{margin:0;max-width:70%;overflow-wrap:anywhere}
@@ -408,7 +456,7 @@ body:has(.cartoes[open]){overflow:hidden}
   #titulo,#contexto:not([hidden]) + #titulo{max-width:100%}
   #titulo{font-size:clamp(24px,7.2vw,30px)}
   #cobertura{font-size:14px}
-  .cabecalho .compartilhar{position:relative;width:40px;height:40px;justify-content:center;padding:0}
+  .cabecalho .compartilhar{position:relative;width:44px;height:44px;justify-content:center;padding:0}
   .cabecalho .compartilhar .icon{width:19px;height:19px}
   .cabecalho .compartilhar .copiado{position:absolute;right:0;top:100%;z-index:2;white-space:nowrap;padding:6px 10px;border-radius:8px;background:white;color:var(--green)}
   .cabecalho .compartilhar span:not(.copiado){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -501,8 +549,8 @@ a.achado:hover strong,.achado a:hover{color:var(--green)}
 .explorar .person+.person{margin-top:16px}
 .explorar .person small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
 .explorar :is(.acoes,#favoritos){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font-weight:700}
-.explorar details{border-top:1px solid var(--border);margin-top:18px;padding:14px 0 0}
-.explorar summary{cursor:pointer;font-weight:700;color:var(--green)}
+.explorar details:not(.privacidade){border-top:1px solid var(--border);margin-top:18px;padding:14px 0 0}
+.explorar details:not(.privacidade) summary{cursor:pointer;font-weight:700;color:var(--green)}
 .explorar .conteudo-ficha{border-top:1px solid var(--border);margin:20px 0;padding-top:16px}
 .explorar .conteudo-ficha p{margin:4px 0}
 .explorar .unico h2{font-size:clamp(21px,3vw,28px);line-height:1.35}

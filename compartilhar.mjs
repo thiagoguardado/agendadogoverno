@@ -23,16 +23,29 @@ function instalar(barra) {
   botao.type = 'button'
   botao.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg><span aria-live="polite">Compartilhar</span>'
   barra.append(botao)
-  const data=document.querySelector('#linkDia')
-  ligar(botao,false)
-  if(data) ligar(data,true)
+  const dialogo=document.querySelector('#envio')
+  const enviar=compartilhar(botao)
+  if(dialogo){
+    dialogo.querySelector('[aria-label="Fechar"]').onclick=()=>dialogo.close()
+    dialogo.onclick=e=>{if(e.target===dialogo)dialogo.close()}
+    for(const id of ['linkDia','linkAtual']){
+      document.getElementById(id).onclick=()=>{
+        dialogo.close()
+        enviar(id==='linkDia')
+      }
+    }
+  }
+  botao.onclick=()=>{
+    if(dialogo&&(!location.hash||/^#(inicio|\d+)$/.test(location.hash)))dialogo.showModal()
+    else enviar(false)
+  }
 }
 
-function ligar(botao,fixarDia){
+function compartilhar(botao){
   const texto=botao.querySelector('span')
   const original=texto.textContent
   let timer
-  botao.onclick = async () => {
+  return async fixarDia => {
     const pagina = paginaPublica(base.pathname,location.pathname)
     const url = destino(pagina, new URL(location.href), document.querySelector('#dia')?.value,fixarDia)
     if (navigator.share) {

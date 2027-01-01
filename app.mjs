@@ -476,12 +476,16 @@ function desenhar(carregando){
   }
   document.querySelector('#relogio span').textContent=agora.slice(11,16)+' · Brasília'
   document.querySelector('.datas').hidden=sobre
+  document.querySelector('.datas').classList.toggle('semana',porSemana)
   $('contexto').hidden=!individual
   $('cobertura').hidden=sobre
   $('titulo').textContent=sobre?'Sobre o projeto':porSemana?'Estatísticas da semana':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
-  $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+  $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replaceAll(' de ',' ').replaceAll('.','')
   dia.setAttribute('aria-label',porSemana?'Dia após o fim da semana':'Data da agenda')
-  if(porSemana) $('data').textContent=periodoSemana(dia.value)
+  if(porSemana){
+    const [de,ate]=periodoSemana(dia.value).split(' a ')
+    $('data').textContent=(de.slice(-4)===ate.slice(-4)?de.slice(0,5):de)+' a '+ate
+  }
   if(porMes) $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
   if(porAno) $('data').textContent=dia.value.slice(0,4)
   const nome=individual && mes===dia.value.slice(0,7) && dados?.[rota]?.nome
@@ -490,13 +494,14 @@ function desenhar(carregando){
   $('depois').setAttribute('aria-label',porSemana?'Semana seguinte':porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
   if(!porAno&&!porSemana) $('painel').innerHTML=''
   $('arquivo').hidden=!stats
-  $('linkDia').hidden=stats||sobre
-  $('linkDia').title='Compartilhar link de '+dataBR(dia.value)
-  $('linkDia').setAttribute('aria-label',$('linkDia').title)
+  $('hoje').hidden=hoje
+  $('linkDia').querySelector('span').textContent='Data escolhida · '+dataBR(dia.value)
   const principal=document.querySelector('.barra-titulo .compartilhar')
   if(principal){
-    principal.title=stats?'Compartilhar link do período':sobre?'Compartilhar link do projeto':'Compartilhar link que abre na data de hoje'
+    principal.title=stats?'Compartilhar link do período':sobre?'Compartilhar link do projeto':'Compartilhar agenda'
     principal.setAttribute('aria-label',principal.title)
+    if(stats||sobre)principal.removeAttribute('aria-haspopup')
+    else principal.setAttribute('aria-haspopup','dialog')
   }
   const lista=$('lista')
   document.querySelector('.filtros').hidden=true

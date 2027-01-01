@@ -47,14 +47,23 @@
 </nav>
 <span id="relogio" data-icon="clock-3"><span></span></span>
 </div></header>
-<div class="hero"><div class="wrap">
+<div class="hero capa"><div class="wrap">
 <div class="barra-titulo cabecalho">
 <div class="eyebrow" id="contexto" hidden><a href="#inicio" data-icon="arrow-left">Todas as agendas</a></div>
 <h1 id="titulo">Agendas públicas</h1>
 </div>
 <p id="cobertura">Esfera federal <span>·</span> Poder Executivo</p>
-<div class="datas"><button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button><label data-icon="calendar-days"><span id="data"></span><input aria-label="Data da agenda" type="date" id="dia"></label><button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button><button id="hoje">Hoje</button>
-<button id="linkDia" hidden aria-label="Compartilhar link desta data" title="Compartilhar link desta data"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span role="status"></span></button></div>
+<div class="datas" role="group" aria-label="Escolher período">
+  <button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button>
+  <label data-icon="calendar-days"><span id="data" aria-live="polite"></span><svg class="icon abrir-data" aria-hidden="true"><use href="icons.svg#chevron-right"/></svg><input aria-label="Data da agenda" type="date" id="dia"></label>
+  <button id="hoje" hidden>Hoje</button>
+  <button id="depois" aria-label="Dia seguinte" data-icon="chevron-right"></button>
+</div>
+<dialog id="envio" aria-labelledby="tituloEnvio">
+  <div class="bar"><h2 id="tituloEnvio">Compartilhar agenda</h2><button aria-label="Fechar" data-icon="close"></button></div>
+  <button id="linkDia" data-icon="calendar-days"><span></span></button>
+  <button id="linkAtual" data-icon="calendar-clock"><span>Dia em que o link for aberto</span></button>
+</dialog>
 </div></div>
 <main class="wrap">
 <div id="espera">
@@ -68,13 +77,22 @@
 <div id="lista" aria-live="polite"><article class="introducao"><h2>Agendas do Executivo federal</h2>
 <p>Consulte os compromissos públicos de ministros e do presidente do Banco Central. O arquivo reúne dados do e-Agendas desde outubro de 2022, com cobertura parcial.</p>
 <a href="/arquivo/">Consultar o arquivo por ano, órgão ou autoridade →</a></article></div>
-<footer class="bar">
-  <a href="#sobre">Sobre</a>
-  <a href="#inicio" class="logo"><img src="marca.svg" alt="" width="28" height="28">Hora Pública</a>
-  <div>Um projeto de <a href="https://thiagoguardado.com.br/" aria-label="Portfólio de @thiagoguardado">@thiagoguardado</a></div>
-  <a class="support" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.8 13A5.8 5.8 0 0 1 12 4.8 5.8 5.8 0 0 1 20.2 13Z"/></svg><span>Foi útil? Apoie meu trabalho</span></a>
-  <p class="independencia">Projeto independente, sem vínculo com órgãos governamentais.<br>Fonte dos dados: <a href="https://eagendas.cgu.gov.br/">e-Agendas da CGU ↗</a></p>
-</footer><details class="privacidade"><summary>Privacidade</summary><p>A busca acontece no navegador. Os termos pesquisados ficam fora das estatísticas. Os favoritos ficam no dispositivo. Para consultar agendas e alterações, o navegador envia à API os identificadores públicos necessários. Os compromissos públicos vêm do e-Agendas da CGU.</p><p>O Cloudflare Web Analytics mede visitas e desempenho sem cookies de rastreamento. A Cloudflare recebe o domínio, o caminho da página e os tempos de carregamento. Respeitamos Global Privacy Control e Do Not Track. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Política de privacidade da Cloudflare ↗</a></p></details>
+<footer class="rodape">
+  <div class="assinatura">
+    <a href="#inicio" class="logo"><img src="marca.svg" alt="" width="32" height="32">Hora Pública</a>
+    <span>Por <a href="https://thiagoguardado.com.br/">@thiagoguardado</a></span>
+  </div>
+  <a class="support" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="icons.svg#heart"/></svg>Apoiar o projeto</a>
+  <p class="independencia">Projeto independente, sem vínculo com órgãos governamentais.</p>
+  <div class="links-rodape">
+    <a href="#sobre">Sobre</a>
+    <a href="https://eagendas.cgu.gov.br/" aria-label="Fonte dos dados, e-Agendas da CGU">e-Agendas da CGU <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
+    <details class="privacidade"><summary>Privacidade</summary>
+      <p>A busca acontece no navegador. Seus favoritos ficam neste dispositivo. Para consultar agendas e alterações, o navegador envia à API os identificadores públicos necessários.</p>
+      <p>O Cloudflare Web Analytics mede visitas e desempenho sem cookies de rastreamento. A Cloudflare recebe o domínio, o caminho da página e os tempos de carregamento. Os termos pesquisados ficam fora das estatísticas. Respeitamos Global Privacy Control e Do Not Track. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Política de privacidade da Cloudflare</a></p>
+    </details>
+  </div>
+</footer>
 </main>
 <template id="projeto">
   <article class="sobre">
