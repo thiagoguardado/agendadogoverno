@@ -20,7 +20,7 @@ jobs:
           path: publicado
       - name: Conferir a versão pública
         run: |
-          curl -fsS --retry 3 --max-time 45 https://agenda-do-governo.thiagoguardado.workers.dev/pages.zip -o pages.zip
+          curl -fsS --retry 3 --max-time 45 https://horapublica.thiagoguardado.workers.dev/pages.zip -o pages.zip
           unzip -q pages.zip -d site
           test -s site/arquivo/index.html
           test -s site/app.mjs
