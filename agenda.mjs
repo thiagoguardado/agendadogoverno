@@ -138,8 +138,7 @@ export function destaques(itens){
   const ordenados=elegiveis.filter(p=>p.minutos>0)
     .sort((a,b)=>b.minutos-a.minutos||a.nome.localeCompare(b.nome,'pt-BR'))
   const grupo=ordenados.slice(0,3)
-  const empate=ordenados.slice(3).filter(p=>p.minutos===grupo.at(-1).minutos).length
-  return {grupo,empate,cobertas:elegiveis.length}
+  return {grupo,cobertas:elegiveis.length}
 }
 
 // Zero minutos pode significar que houve registros sem um intervalo calculável.

@@ -18,8 +18,7 @@ const link=(id,dia)=>base+'?data='+dia+'#'+id
 export const nomeImagem=sigla=>'Hora Pública - '+sigla.replaceAll('/','-')+'.png'
 
 // Janela cronológica. Perto do fim do dia, completar com os itens anteriores.
-export function recorte(compromissos,data,agora,story){
-  const limite=story?6:3
+export function recorte(compromissos,data,agora,limite=3){
   const hoje=agora.slice(0,10)
   const horario=e=>!e.diaInteiro && !duracaoExtensa(e)
   let inicio=0
@@ -41,23 +40,29 @@ async function imagem(src){
   return img
 }
 
-function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,destaque,story,antes,depois,gerado},marca,rosto){
+function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,destaque,grafico,antes,depois,gerado},marca,rosto){
   const canvas=document.createElement('canvas')
-  canvas.width=1080
-  canvas.height=story?1920:1350
   const c=canvas.getContext('2d')
   const azul='#103746', verde='#007965', cinza='#496774'
+  // Medir primeiro e pintar uma única vez na altura final.
+  const pintura=[]
   function caixa(x,y,w,h,cor,r=0){
-    c.fillStyle=cor
-    c.beginPath()
-    if(r && c.roundRect)c.roundRect(x,y,w,h,r)
-    else c.rect(x,y,w,h)
-    c.fill()
+    pintura.push(()=>{
+      c.fillStyle=cor
+      c.beginPath()
+      if(r && c.roundRect)c.roundRect(x,y,w,h,r)
+      else c.rect(x,y,w,h)
+      c.fill()
+    })
   }
   function texto(s,x,y,tam,cor=azul,peso=700,fonte='DM',max=960){
-    c.fillStyle=cor
-    c.font=peso+' '+tam+'px '+fonte
-    c.fillText(s,x,y,max)
+    const alinhamento=c.textAlign
+    pintura.push(()=>{
+      c.textAlign=alinhamento
+      c.fillStyle=cor
+      c.font=peso+' '+tam+'px '+fonte
+      c.fillText(s,x,y,max)
+    })
   }
   function linhas(s,x,y,w,tam,max,cor=azul,peso=700,fonte='DM'){
     c.font=peso+' '+tam+'px '+fonte
@@ -71,41 +76,45 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
         i++
       }else linha=proxima
     }
-    texto(linha,x,y+i*tam*1.18,tam,cor,peso,fonte,w)
+    const base=y+i*tam*1.18
+    texto(linha,x,base,tam,cor,peso,fonte,w)
+    return base
   }
 
-  const extra=story?320:0
-  caixa(0,0,1080,canvas.height,'#f7faf9')
-  if(story)c.translate(0,112)
-  c.drawImage(marca,52,32,66,66)
+  function linhaDia(y,altura){
+    for(const [a,b,w,h,cor] of tracos(p,1)){
+      caixa(60+a*4,y+b*altura/24,w*4,h*altura/24,cor,Math.min(10,w*2))
+    }
+  }
+
+  let fim
+  pintura.push(()=>c.drawImage(marca,52,32,66,66))
   texto('Hora Pública',135,78,34,azul,800,'Jakarta')
   c.textAlign='right'
   texto(periodo,1016,78,32,verde,700,'DM',500)
   c.textAlign='left'
 
   if(comparacao){
-    const {registros,nota}=comparacao
+    const {registros}=comparacao
     texto('Mais horas agendadas',60,198,68,azul,800,'Jakarta')
-    const inicio=246, passo=(1058+extra-inicio)/registros.length
+    fim=240
     registros.forEach((r,i)=>{
-      const y=inicio+passo*i, centro=y+passo/2
+      const y=fim, x=235
       caixa(60,y,960,3,'#d6e5e6')
-      const tam=story?192:158
-      c.drawImage(rosto[i],54,centro-tam/2,tam,tam)
-      const x=story?268:235
-      linhas(r.nome,x,centro-(story?88:60),1016-x,story?48:40,2,azul,800,'Jakarta')
-      texto(r.sigla+' · '+r.detalhe,x,centro+19,32,cinza,600,'DM',1016-x)
+      const nome=linhas(r.nome,x,y+68,1016-x,40,2,azul,800,'Jakarta')
+      texto(r.sigla+' · '+r.detalhe,x,nome+48,32,cinza,600,'DM',1016-x)
       const larguraTempo=registros[0].minutos>=6000?410:242
-      const inicioBarra=x+larguraTempo+22
-      texto(tempo(r.minutos),x,centro+(story?108:87),story?58:50,verde,800,'Jakarta',larguraTempo)
+      const inicioBarra=x+larguraTempo+22, base=nome+114
+      texto(tempo(r.minutos),x,base,50,verde,800,'Jakarta',larguraTempo)
       const largura=(1014-inicioBarra)/240
-      const base=centro+(story?108:87)
       for(const [a,b,w,h,cor] of tracos(r,r.maximo)){
         caixa(inicioBarra+a*largura,base+(b-24)*2,w*largura,h*2,cor,Math.min(5,w*largura/2))
       }
+      fim=base+40
+      const topo=(y+fim-158)/2
+      pintura.push(()=>c.drawImage(rosto[i],54,topo,158,158))
     })
-    if(nota)texto(nota,60,1090+extra,29,cinza)
-    texto('Horas em compromissos públicos não medem jornada de trabalho.',60,1144+extra,30,azul,650)
+    texto('Horas agendadas não medem a jornada de trabalho.',60,fim+=40,30,azul,650)
   }else{
     // Nome e órgão em destaque. Reduzir a fonte antes de abreviar um nome longo.
     function identificar(s,y,tam,cor,peso,fonte,max){
@@ -120,65 +129,97 @@ function desenhar({comparacao,p,data,periodo,dias,total,minutos,eventos,hora,des
         }
         if(n<=max)break
       }
-      linhas(s,60,y,largura,tam,max,cor,peso,fonte)
+      return linhas(s,60,y,largura,tam,max,cor,peso,fonte)
     }
-    if(rosto)c.drawImage(rosto,724,123,314,314)
+    if(rosto)pintura.push(()=>c.drawImage(rosto,742,126,270,270))
     else{
       c.textAlign='center'
       texto(p.sigla,874,299,54,azul,800,'Jakarta',240)
       c.textAlign='left'
     }
-    identificar(p.nome,211,61,azul,800,'Jakarta',2)
-    identificar(p.orgao,353,36,verde,600,'DM',3)
-    caixa(60,461,960,3,'#d6e5e6')
+    const nome=identificar(p.nome,205,60,azul,800,'Jakarta',2)
+    const orgao=identificar(p.orgao,nome+61,36,verde,600,'DM',3)
+    const divisor=Math.max(418,orgao+42)
+    caixa(60,divisor,960,3,'#d6e5e6')
 
-    if(dias){
-      texto(tempo(minutos),58,607,108,azul,800,'Jakarta')
-      texto('horas agendadas em 7 dias',62,676,44,verde)
-      texto(quantidade(total),62,741,37,cinza,550)
-      const max=Math.max(1,...dias.map(d=>d.minutos))
+    if(grafico){
+      texto(tempo(minutos),58,divisor+136,110,azul,800,'Jakarta')
+      texto('Horas agendadas',62,divisor+195,40,verde)
+      c.textAlign='right'
+      texto(quantidade(total),1018,divisor+195,40,cinza,650)
+      c.textAlign='left'
+      linhaDia(divisor+216,102)
+      fim=divisor+299
+    }else if(dias){
+      texto(tempo(minutos),58,divisor+125,98,azul,800,'Jakarta')
+      texto('Horas agendadas em 7 dias',62,divisor+182,38,verde)
+      c.textAlign='right'
+      texto(quantidade(total),1018,divisor+182,35,cinza,550,'DM',388)
+      c.textAlign='left'
+      const max=Math.max(...dias.map(d=>d.minutos))
+      const base=divisor+290+(max?210:0)
       dias.forEach(({dia,minutos},i)=>{
         const x=63+i*139
-        const h=Math.round((235+extra)*minutos/max)
-        const base=1082+extra
+        const h=max?Math.round(210*minutos/max):0
         caixa(x,base-h-5,110,h+5,minutos?verde:'#c4d7da',12)
         texto(tempo(minutos),x,base-h-23,31,minutos?verde:cinza,750,'DM',113)
         texto(curta(dia),x+9,base+54,32,cinza)
       })
+      fim=base+54
     }else if(destaque){
-      texto(hora(eventos[0]),60,596,60,verde,800,'Jakarta',955)
-      linhas(titulo(eventos[0]),60,698,953,story?61:52,story?10:8)
+      texto(hora(eventos[0]),60,divisor+94,58,verde,800,'Jakarta',955)
+      fim=linhas(titulo(eventos[0]),60,divisor+180,953,52,10)
+    }else if(!total){
+      fim=linhas('Sem compromissos publicados até a coleta.',60,divisor+90,930,46,3,cinza)
     }else{
-      texto(quantidade(total),60,545,40,azul,800,'Jakarta')
+      const faixa=p.faixas?.length>0
+      fim=divisor+78
+      texto(quantidade(total)+(faixa?' · '+tempo(minutos)+' agendadas':''),60,fim,40,azul,800,'Jakarta',710)
       if(antes){
         c.textAlign='right'
-        texto('•••  '+antes+' antes',1010,545,31,verde)
+        texto('•••  '+antes+' antes',1010,fim,31,verde)
         c.textAlign='left'
       }
-      if(!total) linhas('Sem compromissos publicados para esta data até a coleta.',60,703,930,49,3,cinza)
-      const fim=1160+extra
-      const passo=Math.min(220,(fim-582-(depois?55:0))/Math.max(1,eventos.length))
-      const tam=eventos.length<=2?47:38
-      const maxLinhas=Math.floor((passo-22)/(tam*1.18))
-      eventos.forEach((e,i)=>{
-        const y=624+i*passo
+      if(faixa){
+        linhaDia(fim+20,84)
+        fim+=88
+      }
+      const tam=eventos.length<=2?44:38
+      for(const e of eventos){
+        const y=fim+tam+34
         texto(e.diaInteiro?'Dia inteiro':(e.inicio.slice(0,10)===data?e.inicio.slice(11,16):curta(e.inicio.slice(0,10))),60,y,38,verde,800,'DM',153)
-        linhas(titulo(e),245,y,771,tam,maxLinhas)
-      })
-      if(depois) texto(depois+' depois  •••',60,fim-14,31,verde)
+        fim=linhas(titulo(e),245,y,771,tam,4)
+      }
+      if(depois)texto(depois+' depois  •••',60,fim+=58,31,verde)
     }
   }
-  c.translate(0,extra)
-  caixa(60,1180,960,3,'#d6e5e6')
-  texto(dominio,60,1256,43,verde,800,'Jakarta')
-  texto('Fonte: e-Agendas • CGU',60,1310,25,cinza,500)
+  const rodape=Math.ceil(fim)+50
+  caixa(60,rodape,960,3,'#d6e5e6')
+  texto(dominio,60,rodape+70,43,verde,800,'Jakarta')
+  texto('Fonte: e-Agendas • CGU',60,rodape+120,25,cinza,500)
   c.textAlign='right'
-  texto('Gerado em '+dataBR(gerado.slice(0,10))+' às '+gerado.slice(11,16)+' · Brasília',1020,1310,24,cinza,500,'DM',560)
+  texto('Gerado em '+dataBR(gerado.slice(0,10))+' às '+gerado.slice(11,16)+' · Brasília',1020,rodape+120,24,cinza,500,'DM',560)
+  canvas.width=1080
+  canvas.height=rodape+160
+  c.fillStyle='#f7faf9'
+  c.fillRect(0,0,canvas.width,canvas.height)
+  for(const pintar of pintura)pintar()
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error()),'image/png'))
 }
 
 export function abrirDestaques(comparacao){
   abrir(null,comparacao.data,null,null,false,comparacao)
+}
+
+export function modelosAgenda(p,semanal){
+  const total=p.compromissos.length
+  const opcoes=[]
+  if(p.faixas?.length)opcoes.push(['grafico','Minigráfico'])
+  opcoes.push(['dia',total>3?'Até 3 itens':'Agenda do dia'])
+  if(total>3)opcoes.push(['cinco','Até 5 itens'])
+  if(total)opcoes.push(['destaque','Um compromisso'])
+  opcoes.push(['semana','7 dias anteriores'])
+  return {opcoes,inicial:semanal?'semana':opcoes[0][0]}
 }
 
 export function abrir(p,data,consultar,hora,semanal,comparacao,url){
@@ -188,15 +229,10 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
   dialog.setAttribute('aria-labelledby','tituloCartao')
   dialog.innerHTML=`<div class="bar"><h2 id="tituloCartao">${comparar?'Compartilhar destaques':url?'Compartilhar imagem':'Compartilhar agenda'}</h2>
     <button class="fechar" aria-label="Fechar">×</button></div>
-    <div class="opcoes">
-      <select aria-label="Conteúdo da imagem" class="modo">
-        <option value="dia">Agenda do dia</option><option value="semana">7 dias anteriores</option>
-        <option value="destaque">Um compromisso</option>
-      </select>
-      <select aria-label="Formato da imagem" class="formato">
-        <option value="feed">Feed · 4∶5</option><option value="story">Stories · 9∶16</option>
-      </select>
-    </div>
+    <fieldset class="modelos" hidden>
+      <legend>Escolha o modelo</legend>
+      <div></div>
+    </fieldset>
     <select class="escolha" aria-label="Escolha o compromisso" hidden></select>
     <p role="status"></p>
     <div class="resultado" hidden>
@@ -206,16 +242,16 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
       <a class="baixar" hidden>Baixar imagem</a>
     </div>`
   const el=s=>dialog.querySelector(s)
-  const modo=el('.modo'), escolha=el('.escolha'), resultado=el('.resultado')
+  const escolha=el('.escolha'), resultado=el('.resultado')
   const status=el('[role=status]'), enviar=el('button.principal'), baixar=el('.baixar')
   const dias=el('.dias')
-  if(comparar){
-    modo.hidden=true
-    el('.opcoes').hidden=true
-  }else{
-    modo.hidden=!!url
-    modo.value=url?'destaque':semanal?'semana':'dia'
-    modo.options[2].disabled=!p.compromissos.length
+  if(!comparar && !url){
+    const modelos=el('.modelos')
+    modelos.hidden=false
+    const {opcoes,inicial}=modelosAgenda(p,semanal)
+    el('.modelos div').innerHTML=opcoes.map(([valor,nome])=>
+      `<label><input type="radio" name="modelo" value="${valor}" ${valor===inicial?'checked':''}><span>${nome}</span></label>`
+    ).join('')
     p.compromissos.forEach((e,i)=>escolha.add(new Option(hora(e)+' · '+titulo(e),i)))
   }
   document.body.append(dialog)
@@ -236,7 +272,9 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
     limpar()
     resultado.hidden=true
     dialog.scrollTop=0
-    const destaque=modo.value==='destaque', sete=modo.value==='semana', story=!comparar && el('.formato').value==='story'
+    const modo=url?'destaque':el('.modelos input:checked')?.value
+    const grafico=modo==='grafico'
+    const destaque=modo==='destaque', sete=modo==='semana'
     escolha.hidden=!!url||!destaque
     status.textContent='Preparando imagem…'
     try{
@@ -244,12 +282,12 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
       if(token!==pedido)return
       let arte
       if(comparar){
-        const {periodo,registros,nota}=comparacao
+        const {periodo,registros}=comparacao
         const descricao=['Mais horas agendadas · '+periodo,
           ...registros.map(r=>r.nome+' · '+r.sigla+' · '+tempo(r.minutos)+' · '+r.detalhe),
-          nota+'Horas em compromissos públicos não medem jornada de trabalho.',
+          'Horas agendadas não medem a jornada de trabalho.',
           'Fonte: e-Agendas da CGU.'].join('\n')
-        const blob=await desenhar({comparacao,periodo,story,gerado:brasilia()},marca,rosto)
+        const blob=await desenhar({comparacao,periodo,gerado:brasilia()},marca,rosto)
         arte={blob,descricao,nome:nomeImagem('Destaques')}
       }else{
         if(sete && !periodoAnterior) periodoAnterior=await semana(p.id,data,consultar)
@@ -261,16 +299,16 @@ export function abrir(p,data,consultar,hora,semanal,comparacao,url){
         const {dias:serie,total,minutos}=sete?periodoAnterior:{total:p.compromissos.length,minutos:p.minutos}
         const periodo=sete?dataBR(serie[0].dia)+' a '+dataBR(serie[6].dia):dataBR(data)
         const gerado=brasilia()
-        const {eventos,antes,depois}=sete || destaque
-          ? {eventos:sete?[]:[p.compromissos[escolha.selectedIndex]],antes:0,depois:0}
-          : recorte(p.compromissos,data,gerado,story)
+        const {eventos,antes,depois}=sete || grafico || destaque
+          ? {eventos:destaque?[p.compromissos[url?0:escolha.selectedIndex]]:[],antes:0,depois:0}
+          : recorte(p.compromissos,data,gerado,modo==='cinco'?5:3)
         const descricao=[p.nome+' · '+p.orgao,periodo+' · '+quantidade(total)+' · '+tempo(minutos)+' agendadas',
           ...(antes?['… '+quantidade(antes)+' antes']:[]),
           ...eventos.map(e=>hora(e)+' · '+titulo(e)),
           ...(depois?[quantidade(depois)+' depois …']:[]),
           ...(serie||[]).map(d=>curta(d.dia)+' · '+tempo(d.minutos)),
           'Fonte: e-Agendas da CGU. Horas agendadas não medem jornada de trabalho.'].join('\n')
-        const blob=await desenhar({p,data,periodo,dias:serie,total,minutos,eventos,hora,destaque,story,antes,depois,gerado},marca,rosto)
+        const blob=await desenhar({p,data,periodo,dias:serie,total,minutos,eventos,hora,destaque,grafico,antes,depois,gerado},marca,rosto)
         arte={blob,descricao,serie,nome:nomeImagem(p.sigla)}
       }
       const {blob,descricao,serie,nome}=arte

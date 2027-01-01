@@ -262,14 +262,14 @@ function perfil(p,hoje) {
       </details>`:`<a href="${esc(e.url)}" class="evento">${titulo}${icon('arrow-up-right')}</a>`
     return `<li class="${emCurso?'curso':''}"><time>${hora(e)}</time>${cartao}</li>`
   }).join('')
-  return `<article class="perfil"><div class="person">${selo(p)}<div><small>${esc(p.sigla)}</small><h2>${esc(p.orgao)}</h2></div></div>
-    <a href="minha-agenda/?seguir=${p.id}">Acompanhar</a>
-    <a class="oficial" href="${fonte(p)}">Ver na CGU ${icon('arrow-up-right')}</a></article>
-    <div class="detalhes"><aside><article><h3>${icon('activity')} Resumo do dia</h3>
-    <p>Compromissos <b>${p.compromissos.length}</b></p><p>Horas agendadas <b>${horasVisuais(p.minutos)}</b></p>
+  return `<div class="detalhes"><aside><article><h3>${icon('activity')} Resumo do dia</h3>
+    ${p.erro?'':`<div class="totais-dia">
+      <div><b>${numero(p.compromissos.length)}</b>Compromissos</div>
+      <div><b>${horasVisuais(p.minutos)}</b>Horas agendadas</div>
+    </div>${mini(p,1)}`}
     ${hoje||p.erro?'<section>'+destaque(p,hoje)+(atual&&proximo?'<p>Próximo · '+hora(proximo)+'<br>'+assunto(proximo)+'</p>':'')+'</section>':''}
     ${!p.erro && p.coleta?'<button id="criarCartao" aria-haspopup="dialog">'+imagem+' Compartilhar imagem</button>':''}
-    <div class="nota">Última coleta válida<br>${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Indisponível'}</div>
+    <div class="nota">Última coleta · ${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Indisponível'}</div>
     </article></aside><div><h2>Linha do tempo</h2><ol>${timeline||'<li class="vazio">'+(p.erro?'Agenda indisponível':'Nenhum compromisso publicado para este dia.')+'</li>'}</ol></div></div>`
 }
 
@@ -299,12 +299,11 @@ function graficos(eventos) {
 const dataBR=s=>s.split('-').reverse().join('/')
 const periodoSemana=data=>dataBR(anterior(data,7))+' a '+dataBR(anterior(data,1))
 function realcar(itens,periodo){
-  const {grupo,empate}=destaques(itens)
+  const {grupo}=destaques(itens)
   const maximo=escala(itens)
   const abas=document.querySelector('#painel .abas')
   if(!grupo.length||!abas)return
   const data=dia.value, rota=location.hash
-  const nota=empate?'Mais '+empate+(empate===1?' agenda com ':' agendas com ')+tempo(grupo[2].minutos)+'. ':''
   const registros=grupo.map(p=>({...p,maximo,detalhe:quantidade(p.total)+(rota==='#estatisticas'?'':' · '+p.dias+(p.dias===1?' dia':' dias'))}))
   abas.insertAdjacentHTML('afterend',`<article class="destaques">
     <div class="bar"><div><small>${esc(periodo)}</small><h2>Mais horas agendadas</h2></div>
@@ -313,14 +312,14 @@ function realcar(itens,periodo){
       ${selo(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.sigla)} · ${p.detalhe}</small>
       <div class="duracao"><strong>${horasVisuais(p.minutos)}</strong>${mini(p,maximo)}</div></div>
     </a>`).join('')}</div>
-    <p>${nota}Horas agendadas não medem a jornada de trabalho.</p>
+    <p>Horas agendadas não medem a jornada de trabalho.</p>
   </article>`)
   const btn=$('cardDestaques')
   btn.onclick=async()=>{
     btn.disabled=true
     try{
       const {abrirDestaques}=await import('./cartoes.mjs')
-      if(btn.isConnected)abrirDestaques({registros,periodo,nota,data,rota})
+      if(btn.isConnected)abrirDestaques({registros,periodo,data,rota})
     }catch{btn.textContent='Tentar novamente'}
     finally{btn.disabled=false}
   }
@@ -460,7 +459,7 @@ function concluir(){
   if(reduzir.matches) return
   // O cartão que cruza a faixa do cabeçalho deve continuar opaco.
   const lista=$('lista')
-  if(!expandindo) revelar(lista.querySelector('.perfil .person') || lista.querySelector('.row'))
+  if(!expandindo) revelar(document.querySelector('.perfil') || lista.querySelector('.row'))
   for(const valor of document.querySelectorAll('#painel .metric strong')) revelar(valor)
   revelar(lista.querySelector('.detalhes>div'))
 }
@@ -481,7 +480,17 @@ function desenhar(carregando){
   document.querySelector('.datas').hidden=sobre
   document.querySelector('.datas').classList.toggle('semana',porSemana)
   $('contexto').hidden=!individual
-  $('cobertura').hidden=sobre
+  const pessoa=individual && !carregando && mes===dia.value.slice(0,7) && dados?.[rota]
+  const perfilAtivo=Boolean(pessoa && emExercicio(pessoa,dia.value))
+  $('cobertura').hidden=sobre||perfilAtivo
+  $('identidade').classList.toggle('perfil',perfilAtivo)
+  for(const id of ['retrato','orgaoPerfil','acoesPerfil']) $(id).hidden=!perfilAtivo
+  if(perfilAtivo){
+    $('retrato').innerHTML=selo(pessoa)
+    $('orgaoPerfil').textContent=pessoa.orgao
+    $('seguirPerfil').href='minha-agenda/?seguir='+pessoa.id
+    $('fontePerfil').href=fonte(pessoa)
+  }
   $('titulo').textContent=sobre?'Sobre o projeto':porSemana?'Estatísticas da semana':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
   $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replaceAll(' de ',' ').replaceAll('.','')
   dia.setAttribute('aria-label',porSemana?'Dia após o fim da semana':'Data da agenda')
@@ -491,8 +500,8 @@ function desenhar(carregando){
   }
   if(porMes) $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
   if(porAno) $('data').textContent=dia.value.slice(0,4)
-  const nome=individual && mes===dia.value.slice(0,7) && dados?.[rota]?.nome
-  document.title=(nome||$('titulo').textContent)+(sobre?'':' · '+$('data').textContent)+' | Hora Pública'
+  if(perfilAtivo)$('titulo').textContent=pessoa.nome
+  document.title=$('titulo').textContent+(sobre?'':' · '+$('data').textContent)+' | Hora Pública'
   $('antes').setAttribute('aria-label',porSemana?'Semana anterior':porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
   $('depois').setAttribute('aria-label',porSemana?'Semana seguinte':porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
   if(!porAno&&!porSemana) $('painel').innerHTML=''
@@ -528,9 +537,11 @@ function desenhar(carregando){
   }
   const todos=Object.values(dados).filter(p=>emExercicio(p,dia.value)).map(p=>resumo(p,dia.value,agora))
   const validos=todos.filter(p=>!p.erro)
+  if(hoje)for(const p of validos){
+    if(!atrasado(p))p.marcaAgora=Number(agora.slice(11,13))*60+Number(agora.slice(14,16))
+  }
   if(individual){
     const p=todos.find(p=>p.id===Number(rota))
-    if(p) $('titulo').textContent=p.nome
     montarPerfil(lista,p,hoje)
     const criar=$('criarCartao')
     if(criar){
@@ -552,9 +563,6 @@ function desenhar(carregando){
       if(semanaInicial) criar.click()
     }
     return
-  }
-  if(hoje)for(const p of validos){
-    if(!atrasado(p))p.marcaAgora=Number(agora.slice(11,13))*60+Number(agora.slice(14,16))
   }
   const eventos=validos.flatMap(p=>p.compromissos)
   const ultima=validos.map(p=>p.coleta).sort().at(-1)
@@ -641,12 +649,13 @@ window.onhashchange=()=>{
     else {pedido++;mostrar()}
   }
   if(!origem || reduzir.matches || !document.startViewTransition) return navegar()
-  origem.style.viewTransitionName='autoridade'
+  const retrato=origem.querySelector('.avatar')||origem
+  retrato.style.viewTransitionName='autoridade'
   const transicao=document.startViewTransition(()=>{
-    origem.style.viewTransitionName=''
+    retrato.style.viewTransitionName=''
     expandindo=true
     try{navegar()}finally{expandindo=false}
-    const perfil=document.querySelector('.perfil')
+    const perfil=document.querySelector('.perfil .avatar')
     if(perfil){
       perfil.style.viewTransitionName='autoridade'
       transicao.finished.then(()=>{perfil.style.viewTransitionName=''})
