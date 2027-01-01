@@ -6,14 +6,14 @@ const dataBR=s=>s.split('-').reverse().join('/')
 const curta=s=>dataBR(s).slice(0,5)
 const quantidade=n=>numero(n)+(n===1?' compromisso':' compromissos')
 const titulo=e=>e.titulo.replace(/^(Reunião|Evento|Audiência)\s+-\s+/i,'').trim() || e.titulo || 'Compromisso'
-const atalho='abre.ai/agendagov'
+const atalho='horapublica.com.br'
 export function dadosImagem(imagem,podeEnviar){
   const files=[imagem]
   const comLegenda={files,text:'Agenda do Governo\nhttps://'+atalho}
   if(podeEnviar(comLegenda))return comLegenda
   return podeEnviar({files})?{files}:null
 }
-const site='https://thiagoguardado.github.io/horapublica/'
+const site='https://horapublica.com.br/'
 const link=(id,dia)=>site+'?data='+dia+'#'+id
 export const nomeImagem=sigla=>'Agenda do Governo - '+sigla.replaceAll('/','-')+'.png'
 
