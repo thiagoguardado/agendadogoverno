@@ -24,8 +24,14 @@ jobs:
           unzip -q pages.zip -d site
           test -s site/arquivo/index.html
           test -s site/app.mjs
-          grep -q 'https://thiagoguardado.github.io/agendadogoverno/' site/index.html
-          rsync -a --delete --exclude='.git' --exclude='README.md' site/ publicado/
+          origem="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          if [ -f publicado/CNAME ]; then
+            grep -Fxq 'horapublica.com.br' publicado/CNAME
+            origem=https://horapublica.com.br
+          fi
+          grep -Fq "<link rel=\"canonical\" href=\"${origem}/\">" site/index.html
+          sed -i "s|](https://thiagoguardado.github.io/[^)]*)|](${origem}/)|g" publicado/README.md
+          rsync -a --delete --exclude='.git' --exclude='/CNAME' --exclude='README.md' site/ publicado/
       - name: Sincronizar a branch de publicação
         working-directory: publicado
         run: |
