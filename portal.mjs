@@ -84,7 +84,7 @@ function reutilizar(tipo,chave,carregar){
   const nome='horapublica-v1-'+tipo
   const id=nome+'/'+chave
   if(emCurso.has(id))return emCurso.get(id)
-  const duracao=tipo==='ficha'?600000:300000
+  const duracao=tipo==='ficha'?600000:intervalo(economia(),false)
   const limite=tipo==='ficha'?60:3
   async function ler(){
     const inicio=Date.now()
@@ -126,7 +126,7 @@ export async function consultarFicha(chave){
   if(!/^[1-9]\d{0,8}\/[1-9]\d{0,9}$/.test(chave))throw Error()
   return reutilizar('ficha',chave,async()=>{
     const r=await fetch(api+'compromissos/'+chave+'.json',{signal:AbortSignal.timeout(12000)})
-    if(!r.ok)throw Error()
+    if(!conferirLimite(r).ok)throw Error()
     const ficha=await r.json()
     if(!Array.isArray(ficha.participantes))throw Error()
     return {dados:ficha}
@@ -160,7 +160,7 @@ export function criarConsultaMensal(consultar,origem=base.origin,relogio=()=>new
     const arquivo=origem===new URL(site).origin&&/^20\d\d-(0[1-9]|1[0-2])$/.test(mes)&&mes<brasilia(agora).slice(0,7)
     const salvo=recentes.get(mes)
     if(salvo&&salvo.arquivo===arquivo&&+agora<salvo.expira)return salvo.pedido
-    const entrada={arquivo,expira:+agora+(arquivo?3600000:300000)}
+    const entrada={arquivo,expira:+agora+(arquivo?3600000:intervalo(economia(),false))}
     entrada.pedido=comReserva(mes,async()=>{
       if(!arquivo){
         const {dados,expira}=await reutilizar('agenda',mes,()=>agendaPublica(mes,consultar))
@@ -179,4 +179,71 @@ export function criarConsultaMensal(consultar,origem=base.origin,relogio=()=>new
     recentes.set(mes,entrada)
     return entrada.pedido
   }
+}
+
+// O sinal público só contém a faixa diária e os meses arquivados.
+let sinal={},tentativa=0,limitadoAte=0
+export function faixa(s,agora=Date.now()){
+  return s?.dia===new Date(agora).toISOString().slice(0,10)&&[50,75,90].includes(s.nivel)?s.nivel:0
+}
+export const economia=()=>Date.now()<limitadoAte?90:faixa(sinal)
+function avisoEconomia(){
+  const id='economia'
+  if(economia()<90){document.getElementById(id)?.remove();return}
+  if(document.getElementById(id))return
+  const aviso=document.createElement('aside')
+  aviso.id=id
+  aviso.className='reserva'
+  aviso.setAttribute('role','status')
+  aviso.textContent='Atualização automática pausada para economizar consultas. Confira o horário da coleta.'
+  document.querySelector('header')?.after(aviso)
+}
+export function conferirLimite(r){
+  if(r.status===429||r.status===503){
+    limitadoAte=Date.now()+900000
+    if(typeof document!=='undefined'&&document.createElement)avisoEconomia()
+  }
+  return r
+}
+const oficial=base.origin===new URL(site).origin
+export async function atualizarFaixa(){
+  if(!oficial||Date.now()-tentativa<300000)return
+  tentativa=Date.now()
+  try{
+    const r=await fetch(new URL('../economia.json',api),{signal:AbortSignal.timeout(4000)})
+    if(r.ok)sinal=await r.json()
+    avisoEconomia()
+  }catch{} // A ausência de métricas não impede a consulta.
+}
+if(typeof document!=='undefined')atualizarFaixa()
+
+export async function indice(nome){
+  // O arquivo do Pages permanece como reserva se a distribuição estática falhar.
+  if(oficial&&/^(nomes-)?20\d\d-\d\d$|^a\d+$/.test(nome)){
+    try{
+      const r=await fetch(new URL('../indice/'+nome+'.json',api),{signal:AbortSignal.timeout(6000)})
+      if(r.ok)return await r.json()
+    }catch{}
+  }
+  const r=await fetch(base+'indice/'+nome+'.json',{signal:AbortSignal.timeout(12000)})
+  if(!r.ok)throw Error()
+  return r.json()
+}
+
+export async function historicoPublico(mes,id,consultar){
+  if(oficial&&sinal?.meses?.includes(mes)&&mes<brasilia().slice(0,7)){
+    const rota=mes+(id?'/'+id:'')
+    try{
+      const r=await fetch(new URL('../mudancas/'+rota+'.json',api),{signal:AbortSignal.timeout(5000)})
+      if(r.ok){
+        const h=await r.json()
+        if(h.mes===mes&&(id?h.id===Number(id)&&Array.isArray(h.itens):h.agendas))return h
+      }
+    }catch{}
+  }
+  return consultar()
+}
+
+export function intervalo(nivel,inativo){
+  return (nivel>=75||inativo?15:nivel>=50?10:5)*60000
 }

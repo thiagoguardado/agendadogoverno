@@ -1,5 +1,5 @@
 import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
-import {caminho,consultarFicha,criarConsultaMensal} from './portal.mjs'
+import {historicoPublico,intervalo as intervaloConsulta,atualizarFaixa,economia,conferirLimite,caminho,consultarFicha,criarConsultaMensal} from './portal.mjs'
 import {avatar} from './retratos.mjs'
 import {numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs'
 const $ = id => document.getElementById(id)
@@ -86,7 +86,7 @@ function historico(p,grupo){
   const data=dia.value, periodo=data.slice(0,7), chave=p.id+'-'+data
   const titulos=new Map(dados[p.id].eventos.map(e=>[e.id,e.titulo]))
   // Manter filtro, expansão durante a atualização automática da agenda.
-  if(painelHistorico?.chave===chave && Date.now()-painelHistorico.criado<300000 &&
+  if(painelHistorico?.chave===chave && (economia()>=90||Date.now()-painelHistorico.criado<intervaloConsulta(economia(),false)) &&
       painelHistorico.coleta===p.coleta && painelHistorico.erro===p.erro){
     if(!grupo.contains(painelHistorico.el)) grupo.append(painelHistorico.el)
     return
@@ -103,9 +103,11 @@ function historico(p,grupo){
   const painel={el,chave,criado:Date.now(),coleta:p.coleta,erro:p.erro,
     filtrar:anterior?.filtrar??false,limite:anterior?.limite??6}
   painelHistorico=painel
-  fetch('https://horapublica.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json',{signal:AbortSignal.timeout(15000)}).then(async r=>{
-    if(!r.ok) throw Error()
-    const h=await r.json()
+  historicoPublico(periodo,p.id,async()=>{
+    const r=await fetch('https://horapublica.thiagoguardado.workers.dev/api/mudancas/'+periodo+'/'+p.id+'.json',{signal:AbortSignal.timeout(15000)})
+    if(!conferirLimite(r).ok)throw Error()
+    return r.json()
+  }).then(h=>{
     if(h.id!==p.id||h.mes!==periodo||!Array.isArray(h.itens)) throw Error()
     if(!h.ultimaColeta&&!h.itens.length){
       estado.textContent=h.falha?'Falha na coleta. Sem histórico disponível.':'Sem monitoramento registrado para este mês. O arquivo mensal não permite reconstruir alterações.'
@@ -576,10 +578,12 @@ function desenhar(carregando){
 }
 const consultarMes=criarConsultaMensal(async alvo=>{
   const res=await fetch('https://horapublica.thiagoguardado.workers.dev/api/'+alvo+'.json',{signal:AbortSignal.timeout(10000)})
-  if(!res.ok)throw Error()
+  if(!conferirLimite(res).ok)throw Error()
   return res.json()
 })
+let ultimaConsulta=0,atividade=Date.now()
 async function carregar(){
+  ultimaConsulta=Date.now()
   const token=++pedido, alvo=dia.value.slice(0,7)
   if(location.hash==='#semanal'||location.hash==='#anual'||location.hash==='#sobre') return mostrar()
   if(mes!==alvo) mostrar(true)
@@ -639,15 +643,28 @@ window.onhashchange=()=>{
     }
   })
 }
-// O relógio e os estados mudam a cada minuto. O calendário é reutilizado por cinco.
+// Manter o relógio local sem refazer consultas em abas ociosas.
 function atualizarVisivel(){
   if(document.hidden)return
-  if(automatico)dia.value=brasilia().slice(0,10)
-  carregar()
+  atualizarFaixa()
+  const agora=brasilia(), hoje=agora.slice(0,10), nivel=economia()
+  document.querySelector('#relogio span').textContent=agora.slice(11,16)+' · Brasília'
+  if(automatico&&dia.value!==hoje){dia.value=hoje;carregar();return}
+  const historica=dia.value.slice(0,7)<hoje.slice(0,7)
+  const espera=intervaloConsulta(nivel,Date.now()-atividade>=300000)
+  if(nivel<90&&(!historica||location.hash==='#anual')&&Date.now()-ultimaConsulta>=espera){carregar();return}
+  if(mes===hoje.slice(0,7)&&dia.value===hoje&&!location.hash.match(/^#(anual|semanal|sobre)$/))mostrar()
 }
 function acompanhar(){
   setInterval(atualizarVisivel,60000)
-  document.addEventListener('visibilitychange',atualizarVisivel)
+  function retomar(e){
+    if(document.hidden)return
+    const agora=Date.now(),ociosa=agora-atividade>=300000
+    atividade=agora
+    if(e.type==='visibilitychange'||ociosa)atualizarVisivel()
+  }
+  for(const tipo of ['visibilitychange','click','keydown','scroll'])
+    document.addEventListener(tipo,retomar,{passive:true})
 }
 acompanhar()
 carregar()

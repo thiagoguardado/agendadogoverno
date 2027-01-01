@@ -1,4 +1,4 @@
-import {consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
+import {indice,historicoPublico,economia,atualizarFaixa,conferirLimite,consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
 import {esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs'
 import {brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs'
 import {avatar} from './retratos.mjs'
@@ -19,7 +19,7 @@ const ordenar=(a,b)=>a[1].localeCompare(b[1],'pt-BR')
 let pessoas,lista,meses,orgaos,cobertura
 async function ler(url){
   const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
-  if(!r.ok)throw Object.assign(Error(),{status:r.status})
+  if(!conferirLimite(r).ok)throw Object.assign(Error(),{status:r.status})
   return r.json()
 }
 const calendario=criarConsultaMensal(mes=>ler(api+mes+'.json'))
@@ -102,13 +102,23 @@ function buscar(){
   anterior.className='leve'
   anterior.hidden=true
   estado.after(anterior)
+  const completar=document.createElement('button')
+  completar.type='button'
+  completar.hidden=true
+  estado.after(completar)
+  let detalhar=false
+  completar.onclick=()=>{detalhar=true;continuar=completar.dataset.ate;form.requestSubmit()}
   let continuar=''
-  form.oninput=()=>{anterior.hidden=true;continuar=''}
+  form.oninput=()=>{anterior.hidden=true;completar.hidden=true;detalhar=false;continuar=''}
   anterior.onclick=()=>{
     continuar=anterior.dataset.ate
     form.requestSubmit()
   }
   ligar(form,async f=>{
+    atualizarFaixa()
+    const consultarExtras=detalhar
+    detalhar=false
+    completar.hidden=true
     const ate=continuar||f.ate
     continuar=''
     anterior.hidden=true
@@ -142,11 +152,11 @@ function buscar(){
           const dados=await calendario(mes)
           if(Object.values(dados).some(p=>p.erro))erros++
           itens=linhas(dados,mes)
-        }else itens=await ler(base+'indice/'+mes+'.json')
+        }else itens=await indice(mes)
         const filtrados=filtrar(itens,pessoas,f)
         let nomes=[],refs={}
         if(buscarNomes&&filtrados.length&&cobertura.includes(mes)){
-          try{[nomes,refs]=await ler(base+'indice/nomes-'+mes+'.json')}
+          try{[nomes,refs]=await indice('nomes-'+mes)}
           catch{erros++}
         }
         for(const r of filtrados){
@@ -158,7 +168,12 @@ function buscar(){
       feitos++
       progresso()
     })
-    if(pendentes.length&&pendentes.length<=15){
+    if(pendentes.length&&pendentes.length<=15&&economia()>=75&&!consultarExtras){
+      semFicha=pendentes.length
+      completar.textContent='Consultar fichas pendentes ('+semFicha+')'
+      completar.dataset.ate=f.ate
+      completar.hidden=false
+    }else if(pendentes.length&&pendentes.length<=15){
       estado.textContent='Conferindo participantes nas fichas da CGU…'
       await lotes(pendentes,async r=>{
         try{
@@ -191,7 +206,7 @@ async function lerHistorico(mes,id){
   const chave=mes+'/'+id
   const salvo=consultas.get(chave)
   if(salvo&&Date.now()-salvo.instante<300000)return salvo.h
-  const h=await ler(api+'mudancas/'+chave+'.json')
+  const h=await historicoPublico(mes,id,()=>ler(api+'mudancas/'+chave+'.json'))
   if(h.id!==id||h.mes!==mes||!Array.isArray(h.itens))throw Error()
   if(consultas.size>=90)consultas.delete(consultas.keys().next().value)
   consultas.set(chave,{h,instante:Date.now()})
@@ -205,7 +220,7 @@ async function historico(alvo,grupo,mes,evento='',acao=''){
   if(grupo.length>1){
     const salvo=consultas.get(mes)
     try{
-      conjunto=salvo&&Date.now()-salvo.instante<300000?salvo.h:await ler(api+'mudancas/'+mes+'.json')
+      conjunto=salvo&&Date.now()-salvo.instante<300000?salvo.h:await historicoPublico(mes,null,()=>ler(api+'mudancas/'+mes+'.json'))
       if(conjunto.mes!==mes||!conjunto.agendas)throw Error()
       if(conjunto!==salvo?.h)consultas.set(mes,{h:conjunto,instante:Date.now()})
     }catch(e){
@@ -264,7 +279,7 @@ async function compromisso(){
   const [i,n]=par.split('/'),p=pessoas[i]
   if(!p)throw Error()
   if(chave===''&&caminho(i,n).endsWith('/'))history.replaceState(null,'',endereco(i,n))
-  const mapa=await ler(base+'indice/a'+i+'.json')
+  const mapa=await indice('a'+i)
   const id='compromisso-'+n
   let registro,mes=mapa[n]||atual,erro=false
   for(const periodo of new Set([mes,atual])){
