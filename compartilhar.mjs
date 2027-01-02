@@ -1,5 +1,5 @@
-import {base,site} from './portal.mjs'
-import {rotaPerfil} from './agenda.mjs?v=perfis1'
+import {base,site,rotaAtual,enderecoRota} from './portal.mjs?v=seo1'
+import {rotaPerfil} from './agenda.mjs?v=seo1'
 import {avatar} from './retratos.mjs'
 export function paginaPublica(raiz, caminho, dominio=site){
   const rota=caminho.slice(raiz.length)
@@ -16,6 +16,7 @@ export function destino(base, atual, dia, fixarDia=false) {
   const orgao = atual.searchParams.get('orgao')
   if (url.hash === '#anual' && orgao) url.searchParams.set('orgao', orgao)
   if(url.hash==='#anual'&&!orgao&&atual.searchParams.get('visao')==='orgaos')url.searchParams.set('visao','orgaos')
+  if(perfil||rota==='#estatisticas')return enderecoRota(rota.slice(1),url.searchParams.get('data'),base)
   return url.href
 }
 
@@ -39,7 +40,7 @@ function instalar(barra) {
     }
   }
   botao.onclick=()=>{
-    if(dialogo&&(!location.hash||location.hash==='#inicio'||rotaPerfil(location.hash)?.periodo===''))dialogo.showModal()
+    if(dialogo&&(!rotaAtual()||rotaAtual()==='#inicio'||rotaPerfil(rotaAtual())?.periodo===''))dialogo.showModal()
     else enviar(false)
   }
 }
@@ -50,11 +51,13 @@ function compartilhar(botao){
   let timer
   return async fixarDia => {
     const pagina = paginaPublica(base.pathname,location.pathname)
-    const url = destino(pagina, new URL(location.href), document.querySelector('#dia')?.value,fixarDia)
+    const atual=new URL(location.href)
+    atual.hash=rotaAtual()
+    const url = destino(pagina, atual, document.querySelector('#dia')?.value,fixarDia)
     if (navigator.share) {
       try {
         const semData=!new URL(url).searchParams.has('data') && document.querySelector('#dia')
-        const title=semData ? (rotaPerfil(location.hash)?document.querySelector('#titulo').textContent+' · Hora Pública':'Hora Pública') : document.title
+        const title=semData ? (rotaPerfil(rotaAtual())?document.querySelector('#titulo').textContent+' · Hora Pública':'Hora Pública') : document.title
         await navigator.share({title,url})
         return
       } catch (erro) {

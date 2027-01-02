@@ -1,6 +1,6 @@
-import {indice,historicoPublico,economia,atualizarFaixa,conferirLimite,consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,lerFavoritos,salvarFavoritos,vazio} from './portal.mjs?v=coracao1'
-import {buscarCadastro,esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs?v=busca1'
-import {rotaOrgao,situacaoVinculo,brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs?v=perfis1'
+import {enderecoRota,indice,historicoPublico,economia,atualizarFaixa,conferirLimite,consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,lerFavoritos,salvarFavoritos,vazio} from './portal.mjs?v=seo1'
+import {buscarCadastro,esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs?v=seo1'
+import {rotaOrgao,situacaoVinculo,brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs?v=seo1'
 import {simbolo} from './orgaos.mjs'
 import {avatar} from './retratos.mjs'
 
@@ -13,7 +13,7 @@ const agora=brasilia(), hoje=agora.slice(0,10), atual=hoje.slice(0,7)
 const data=s=>s.slice(0,10).split('-').reverse().join('/')
 const quando=e=>data(e.inicio)+' · '+hora({...e,id:'compromisso-1'})
 const endereco=(i,n)=>new URL(caminho(i,n),base).href
-const agenda=(i,dia)=>base+'?data='+dia+'#'+i
+const agenda=(i,dia)=>enderecoRota(String(i),dia)
 const rosto=p=>'<span class="avatar">'+avatar(p.id,p.sigla)+'</span>'
 const opcoes=itens=>itens.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('')
 const ordenar=(a,b)=>a[1].localeCompare(b[1],'pt-BR')
@@ -137,16 +137,15 @@ function buscar(){
     if(modo==='agenda'||(!exclusivo&&!texto))return
     const {titulares,pastas}=buscarCadastro(lista,texto,hoje)
     const vinculo=p=>{
-      const fim=p.fim&&p.fim<hoje?p.fim:hoje
       const rotulo=situacaoVinculo(p,hoje)
-      return `<a class="achado alvo" href="${agenda(p.id,fim)}">${rosto(p)}
+      return `<a class="achado alvo" href="${agenda(p.id)}">${rosto(p)}
         <div><strong>${esc(p.nome)}</strong><p>${esc(p.orgao)}</p>
         <small>${rotulo} · ${p.fim?data(p.inicio)+' a '+data(p.fim):'Desde '+data(p.inicio)}</small></div>${icon('chevron-right')}</a>`
     }
     const pasta=p=>{
       const vigente=emExercicio(p,hoje)
-      const dia=vigente?hoje:p.fim||hoje
-      return `<a class="achado alvo" href="${base}?data=${dia}#${rotaOrgao(p.sigla)}">
+      const dia=vigente?'':p.fim
+      return `<a class="achado alvo" href="${enderecoRota(rotaOrgao(p.sigla),dia)}">
         <span class="avatar emblema"><svg aria-hidden="true" viewBox="0 0 24 24">${simbolo(p.sigla)}</svg></span>
         <div><small>${esc(p.sigla)}</small><strong>${esc(p.orgao)}</strong>
         <p>${vigente?'Titular · '+esc(p.nome):'Histórico de titulares'}</p></div>${icon('chevron-right')}</a>`
@@ -376,11 +375,11 @@ async function compromisso(){
   const e=registro, titulo=e?.titulo||'Compromisso nº '+n
   const dia=e?.inicio.slice(0,10)||p.fim||hoje
   const url=new URL(caminho(i,n),site).href
-  document.title=titulo+' · '+p.nome+' | Hora Pública'
+  if(!document.querySelector('main').dataset.chave)document.title=titulo+' · '+p.nome+' | Hora Pública'
   estado.classList.remove('inicial')
   estado.textContent=''
   painel.innerHTML=`<article class="unico">
-    <div class="person">${rosto(p)}<span><a href="${agenda(i,dia)}">${esc(p.nome)}</a><small><a href="${base}?data=${dia}#${rotaOrgao(p.sigla)}">${esc(p.orgao)}</a></small></span></div>
+    <div class="person">${rosto(p)}<span><a href="${agenda(i,dia)}">${esc(p.nome)}</a><small><a href="${enderecoRota(rotaOrgao(p.sigla),dia)}">${esc(p.orgao)}</a></small></span></div>
     <p>${e?esc(quando(e))+' · Brasília':''}</p><h2>${esc(titulo)}</h2>
     <p>${e?'A agenda publicada não confirma presença.':erro?'Falha ao consultar a agenda. Tente novamente.':'O registro não aparece nos dados disponíveis. Isso não confirma cancelamento.'}</p>
     <div class="acoes"><button id="linkEvento">${icon('share')}Compartilhar link</button>${e?`<button class="leve" id="imagemEvento">${icon('image')}Imagem</button>`:''}</div>
@@ -398,7 +397,7 @@ async function compromisso(){
   painel.querySelector('details').addEventListener('toggle',()=>historico($('historico'),[p],mes,id),{once:true})
   if(e){
     $('imagemEvento').onclick=async()=>{
-      const {abrir}=await import('./cartoes.mjs')
+      const {abrir}=await import('./cartoes.mjs?v=seo1')
       abrir({...p,compromissos:[e]},dia,calendario,hora,false,null,url)
     }
     const outros=linhas(await calendario(mes),mes).filter(r=>r[0]===p.id&&r[1]!==+n&&r[2].startsWith(dia))

@@ -1,4 +1,4 @@
-import {duracaoExtensa} from './agenda.mjs'
+import {duracaoExtensa} from './agenda.mjs?v=seo1'
 export {esc, normal, hora, tipos, conteudoFicha, datasOficiais}
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const normal = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()

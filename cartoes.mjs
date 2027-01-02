@@ -1,6 +1,6 @@
-import {site,base} from './portal.mjs'
+import {site,base} from './portal.mjs?v=seo1'
 import {avatar} from './retratos.mjs'
-import {diaSemana,tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs?v=semana3'
+import {diaSemana,tracos,tempo,numero,brasilia,semana,duracaoExtensa} from './agenda.mjs?v=seo1'
 
 export {semana}
 const dataBR=s=>s.split('-').reverse().join('/')
