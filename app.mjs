@@ -2,7 +2,7 @@ import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
 import {historicoPublico,intervalo as intervaloConsulta,atualizarFaixa,economia,conferirLimite,caminho,consultarFicha,criarConsultaMensal,lerFavoritos,salvarFavoritos} from './portal.mjs?v=coracao1'
 import {avatar} from './retratos.mjs'
 import {simbolo} from './orgaos.mjs'
-import {minutosPorHora,somarSeries,rotaPerfil,rotaOrgao,semanaPerfil,situacaoVinculo,outrasPastas,intervalosSemCadastro,porOrgao,diaSemana,escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=horas1'
+import {simultaneasPorHora,somarSeries,rotaPerfil,rotaOrgao,semanaPerfil,situacaoVinculo,outrasPastas,intervalosSemCadastro,porOrgao,diaSemana,escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=dia2'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 function horasVisuais(minutos){
@@ -286,13 +286,24 @@ function perfil(p,hoje) {
     </article></aside><div><h2>Linha do tempo</h2><ol>${timeline||'<li class="vazio">'+(p.erro?'Agenda indisponível':'Nenhum compromisso publicado para este dia.')+'</li>'}</ol></div></div>`
 }
 
-function graficos(itens){
+function horariosPerfil(p){
+  const marcas=[0,3,6,9,12,15,18,21,24].map(h=>`<span style="left:${100*h/24}%">${h}h</span>`).join('')
+  const relogio=m=>tempo(Math.floor(m)).replace('h',':')
+  const intervalos=p.faixas.map(([a,b])=>`<span>${relogio(a)}–${relogio(b)}</span>`).join('')
+  return `<article><h3>Horários agendados</h3>${intervalos?
+    `<div class="horarios-perfil">${mini(p,1)}${marcas}</div><div class="intervalos-perfil">${intervalos}</div>`:
+    '<p>Sem horários definidos.</p>'}</article>`
+}
+
+function graficos(itens,perfil=false){
   const tiposDoDia={}
   for(const p of itens)for(const e of p.compromissos){
     const nome=tipo(e)
     tiposDoDia[nome]=(tiposDoDia[nome]||0)+1
   }
-  return desenharGraficos('Horas por faixa horária',minutosPorHora(itens),tiposDoDia,h=>h+'h',3)
+  const grafico=perfil?horariosPerfil(itens[0]):
+    barrasEstatisticas('Autoridades com compromissos',simultaneasPorHora(itens),h=>h+'h',3,true)
+  return desenharGraficos(grafico,tiposDoDia)
 }
 
 function graficosPeriodo(itens,periodo){
@@ -306,8 +317,8 @@ function graficosPeriodo(itens,periodo){
   }
   const meses='jan fev mar abr mai jun jul ago set out nov dez'.split(' ')
   const rotulo=i=>periodo==='ano'?meses[i]:periodo==='semana'?dataBR(anterior(dia.value,7-i)).slice(0,5):String(i+1)
-  return desenharGraficos(periodo==='ano'?'Horas por mês':'Horas por dia',valores,contagem,rotulo,
-    periodo==='ano'?2:periodo==='semana'?1:5)
+  return desenharGraficos(barrasEstatisticas(periodo==='ano'?'Horas por mês':'Horas por dia',valores,rotulo,
+    periodo==='ano'?2:periodo==='semana'?1:5),contagem)
 }
 
 function passoHoras(minimo){
@@ -315,23 +326,27 @@ function passoHoras(minimo){
   return [1,1.5,2,2.5,3,4,5,6,8,10].map(n=>Math.ceil(n*unidade)).find(n=>n>=minimo)
 }
 
-function desenharGraficos(titulo,valores,contagem,rotulo,passo){
-  const quantidadeTotal=Object.values(contagem).reduce((a,b)=>a+b,0)
-  if(!quantidadeTotal)return ''
+function barrasEstatisticas(titulo,valores,rotulo,passo,autoridades=false){
   const pico=Math.max(0,...valores)
-  const intervalo=[1,2,5,10,15,30,60].find(n=>4*n>=pico)??passoHoras(pico/240)*60
+  const intervalo=autoridades?Math.max(1,Math.ceil(pico/4)):[1,2,5,10,15,30,60].find(n=>4*n>=pico)??passoHoras(pico/240)*60
   const max=4*intervalo
   const eixo=[4,3,2,1,0].map(i=>{
     const n=i*intervalo
-    return `<span>${n%60?tempo(n):numero(n/60)+'h'}</span>`
+    return `<span>${autoridades?n:n%60?tempo(n):numero(n/60)+'h'}</span>`
   }).join('')
   const barras=valores.map((n,i)=>{
-    const nome=rotulo(i), descricao=n==null?'Sem dados':tempo(n)
+    const nome=rotulo(i), descricao=n==null?'Sem dados':autoridades?n+(n===1?' autoridade':' autoridades'):tempo(n)
     const semana=valores.length===7?diaSemana(anterior(dia.value,7-i)):''
     const legendaDia=semana?`<span>${semana.slice(0,3)}</span>`:''
     return `<div tabindex="0" class="${n==null?'lacuna':''}" aria-label="${semana?semana+', ':''}${nome}, ${descricao}" data-tip="${nome} · ${descricao}">
       <i style="height:${100*n/max}%" class="${n&&n===pico?'pico':''}"></i><small>${i%passo||passo===5&&i>valores.length-3?'':nome}${legendaDia}</small></div>`
   }).join('')
+  return `<article><h3>${titulo}</h3>${autoridades?'<p class="sub-grafico">Pico simultâneo em cada hora</p>':''}<div class="escala-horas"><div class="eixo-horas" aria-hidden="true">${eixo}</div><div class="bars${valores.length===7?' sete':''}">${barras}</div></div></article>`
+}
+
+function desenharGraficos(grafico,contagem){
+  const quantidadeTotal=Object.values(contagem).reduce((a,b)=>a+b,0)
+  if(!quantidadeTotal)return ''
   const cores=['#109981','#25556a','#f7bd4d','#7799cc','#bd7eac']
   let total=0
   const gradiente=[], legenda=[]
@@ -341,7 +356,7 @@ function desenharGraficos(titulo,valores,contagem,rotulo,passo){
     gradiente.push(cor+' '+inicio+'% '+total+'%')
     legenda.push(`<p><i style="background:${cor}"></i>${t}<b>${numero(n)}</b></p>`)
   })
-  return `<div class="charts"><article><h3>${titulo}</h3><div class="escala-horas"><div class="eixo-horas" aria-hidden="true">${eixo}</div><div class="bars${valores.length===7?' sete':''}">${barras}</div></div></article>
+  return `<div class="charts">${grafico}
     <article><h3>Tipos de compromisso</h3><div class="mix"><div class="donut${quantidadeTotal>=1000?' muitos':''}" style="background:conic-gradient(${gradiente})"><strong>${numero(quantidadeTotal)}</strong></div><div>${legenda.join('')}</div></div></article></div>`
 }
 
@@ -703,7 +718,7 @@ function estatisticasPerfil(rota,itens,data){
   const total=k=>itens.reduce((n,p)=>n+p[k],0)
   const dias=total('dias'), minutos=soma(itens)
   const periodo={mensal:'mes',anual:'ano',semanal:'semana'}[rota.periodo]
-  const distribuicoes=periodo?graficosPeriodo(itens,periodo):graficos(itens)
+  const distribuicoes=periodo?graficosPeriodo(itens,periodo):graficos(itens,true)
   const indicadores=[[horasVisuais(minutos),'Horas agendadas','clock-3'],[total('total'),'Compromissos','calendar-check-2']]
   if(periodo)indicadores.push([dias,'Dias cobertos','calendar-range'],[horasVisuais(Math.round(minutos/dias)),'Média por dia','activity'])
   const nota=periodo?'A média inclui todos os dias cobertos, inclusive fins de semana.':''

@@ -46,20 +46,22 @@ export function resumo(p, dia, agora) {
 }
 
 // As faixas de resumo já unem sobreposições e recortam o dia de Brasília.
-export function minutosPorHora(itens){
-  const horas=Array(24).fill(0)
-  for(const {faixas} of itens){
-    let acumulado=0
-    for(const [inicio,fim] of faixas){
-      for(let h=Math.floor(inicio/60);h*60<fim;h++){
-        const antes=Math.round(acumulado)
-        acumulado+=Math.min(fim,(h+1)*60)-Math.max(inicio,h*60)
-        // Arredondar por titular, como no total diário.
-        horas[h]+=Math.round(acumulado)-antes
-      }
-    }
+export function simultaneasPorHora(itens){
+  const picos=Array(24).fill(0), mudancas=[]
+  for(const {faixas} of itens)for(const [inicio,fim] of faixas){
+    mudancas.push([inicio,1],[fim,-1])
   }
-  return horas
+  // Em horários coincidentes, as saídas precedem as entradas.
+  mudancas.sort(([a,x],[b,y])=>a-b||x-y)
+  let ativas=0, anterior=0
+  for(const [minuto,variacao] of mudancas){
+    if(minuto>anterior && ativas){
+      for(let h=Math.floor(anterior/60);h*60<minuto;h++)picos[h]=Math.max(picos[h],ativas)
+    }
+    ativas+=variacao
+    anterior=minuto
+  }
+  return picos
 }
 
 export function somarSeries(itens){
