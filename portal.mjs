@@ -23,6 +23,16 @@ export function validar(dados,pessoas){
   return selecao
 }
 
+const armazenamento='hora-publica:agenda:v1'
+export function lerFavoritos(pessoas){
+  const salvo=localStorage.getItem(armazenamento)
+  return salvo?validar(JSON.parse(salvo),pessoas):vazio()
+}
+export function salvarFavoritos(selecao){
+  if(selecao.orgaos.length+selecao.autoridades.length)localStorage.setItem(armazenamento,JSON.stringify(selecao))
+  else localStorage.removeItem(armazenamento)
+}
+
 export function segue(selecao,p){
   return selecao.autoridades.includes(p.id)||selecao.orgaos.includes(p.orgao_id)
 }

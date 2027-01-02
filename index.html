@@ -32,7 +32,7 @@
 <meta name="twitter:image:alt" content="Hora Pública · De olho no tempo de quem governa. Ilustração de Brasília ao pôr do sol.">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Hora Pública", "url": "https://horapublica.com.br/", "description": "Consulte as agendas de ministros federais e da presidência do Banco Central. Busque participantes e compare compromissos desde 2022.", "inLanguage": "pt-BR", "image": "https://horapublica.com.br/cartao.jpg"}</script>
 <link rel="icon" href="marca.svg">
-<link rel="stylesheet" href="estilo.css?v=toque2">
+<link rel="stylesheet" href="estilo.css?v=perfil2">
 <meta name="referrer" content="strict-origin">
 </head>
 <body>
@@ -49,18 +49,18 @@
 </div></header>
 <div class="hero capa"><div class="wrap">
 <div class="barra-titulo cabecalho">
-<div class="eyebrow" id="contexto" hidden><a href="#inicio" data-icon="arrow-left">Todas as agendas</a></div>
+<div class="eyebrow" id="contexto" hidden><a href="#inicio" data-icon="arrow-left">Todas as agendas</a>
+  <button id="seguirPerfil" type="button" data-icon="heart" aria-pressed="false" hidden></button>
+  <span id="avisoFavorito" role="status"></span>
+</div>
 <div id="identidade">
   <div id="retrato" hidden></div>
   <h1 id="titulo">Agendas públicas</h1>
   <p id="orgaoPerfil" hidden></p>
 </div>
-<div id="acoesPerfil" hidden>
-  <a id="seguirPerfil" data-icon="heart">Acompanhar</a>
-  <a id="fontePerfil">Ver na CGU <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
-</div>
 </div>
 <p id="cobertura">Esfera federal <span>·</span> Poder Executivo</p>
+<div id="abasPerfil" role="group" aria-label="Visão do perfil" hidden></div>
 <div class="datas" role="group" aria-label="Escolher período">
   <button id="antes" aria-label="Dia anterior" data-icon="chevron-left"></button>
   <label data-icon="calendar-days"><span id="data" aria-live="polite"></span><svg class="icon abrir-data" aria-hidden="true"><use href="icons.svg#chevron-right"/></svg><input aria-label="Data da agenda" type="date" id="dia"></label>
@@ -134,8 +134,8 @@
   </article>
 </template>
 <noscript><style>.datas,nav,#arquivo,#relogio,#espera{display:none}</style></noscript>
-<script type="module" src="compartilhar.mjs"></script>
-<script type="module" src="app.mjs?v=semana3"></script>
+<script type="module" src="compartilhar.mjs?v=perfis1"></script>
+<script type="module" src="app.mjs?v=perfil2"></script>
 <script defer src="/metricas.js" data-origem="https://horapublica.com.br" data-token="c7c805a4a4fa484f881495aecbbf773e"></script>
 </body>
 </html>

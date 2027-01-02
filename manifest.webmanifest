@@ -70,7 +70,7 @@
       ]
     },
     {
-      "name": "Buscar compromissos",
+      "name": "Buscar",
       "url": "./buscar/",
       "icons": [
         {

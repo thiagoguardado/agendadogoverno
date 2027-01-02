@@ -188,3 +188,75 @@ export function tracos(p,maximo){
   }
   return retas
 }
+
+// Relações conferidas entre agendas. Nomes iguais não provam identidade.
+const trajetorias=[[15018,40732],[16683,48778],[17320,28006],[14617,37743]]
+export function outrasPastas(p,cadastro){
+  const ids=trajetorias.find(grupo=>grupo.includes(p.id))||[]
+  return ids.map(id=>cadastro[id]).filter(q=>q&&q.id!==p.id&&q.orgao_id!==p.orgao_id)
+}
+
+export function situacaoVinculo(p,hoje){
+  if(!p?.inicio)return 'Vínculo não confirmado'
+  if(p.inicio>hoje)return 'Início previsto'
+  return p.fim&&p.fim<hoje?'Ex-titular':'Titular atual'
+}
+
+export function porOrgao(itens,cadastro){
+  const pastas=new Map()
+  for(const p of itens){
+    const chave=cadastro[p.id]?.orgao_id??p.sigla
+    if(!pastas.has(chave))pastas.set(chave,{orgao:p.orgao,sigla:p.sigla,serie:Array(12).fill(null),minutos:0,total:0,dias:0,vinculos:0})
+    const grupo=pastas.get(chave)
+    grupo.vinculos++
+    for(const k of ['minutos','total','dias'])grupo[k]+=p[k]
+    p.serie.forEach((v,i)=>{if(v!=null)grupo.serie[i]=(grupo.serie[i]??0)+v})
+  }
+  return [...pastas.values()].sort((a,b)=>b.minutos-a.minutos||a.orgao.localeCompare(b.orgao,'pt-BR'))
+}
+
+export function intervalosSemCadastro(lista){
+  const ordem=[...lista].sort((a,b)=>a.inicio.localeCompare(b.inicio))
+  const lacunas=[]
+  for(let i=1;i<ordem.length;i++){
+    const fim=ordem[i-1].fim
+    if(!fim)continue
+    const de=anterior(fim,-1),ate=anterior(ordem[i].inicio,1)
+    if(de<=ate)lacunas.push({de,ate})
+  }
+  return lacunas
+}
+
+// Mantém o endereço antigo da agenda individual. O sufixo identifica o período.
+export const rotaOrgao=sigla=>'orgao/'+sigla.toLowerCase().replaceAll('/','-')
+export function rotaPerfil(hash){
+  const partes=/^#([1-9]\d*|orgao\/[a-z0-9-]+)(?:\/(estatisticas|semanal|mensal|anual))?$/.exec(hash)
+  if(!partes)return null
+  return {chave:partes[1],orgao:partes[1].startsWith('orgao/'),periodo:partes[2]||''}
+}
+
+// Ao contrário do ranking de sete dias completos, o perfil inclui transições
+// e conserva lacunas. Cada vínculo deduplica apenas seus próprios registros.
+export async function semanaPerfil(vinculos,data,consultar,agora){
+  const itens=new Map(), meses=new Map()
+  let falha=false
+  for(let i=0;i<7;i++){
+    const dia=anterior(data,7-i)
+    if(dia>=agora.slice(0,10))continue
+    const ativos=vinculos.filter(p=>emExercicio(p,dia))
+    if(ativos.length!==1)continue
+    const p=ativos[0],mes=dia.slice(0,7)
+    if(!meses.has(mes))meses.set(mes,await consultar(mes))
+    const fonte=meses.get(mes)[p.id]
+    if(!fonte||fonte.erro||!fonte.coleta){falha=true;continue}
+    if(dia>=fonte.coleta.slice(0,10))continue
+    const r=resumo(fonte,dia,agora)
+    if(!itens.has(p.id))itens.set(p.id,{...p,serie:Array(7).fill(null),dias:0,minutos:0,dist:distribuicao(7)})
+    const item=itens.get(p.id)
+    item.serie[i]=r.minutos
+    item.dias++
+    item.minutos+=r.minutos
+    item.dist.registrar(r.compromissos,dia,i)
+  }
+  return {falha,itens:[...itens.values()].map(({dist,...item})=>({...item,...dist.resultado()}))}
+}

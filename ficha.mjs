@@ -46,3 +46,26 @@ export function pesquisa(termo){
     return termos.every(t=>texto.includes(t))
   }
 }
+
+// O catálogo tem uma entrada por vínculo. A busca de órgãos reúne as sucessões.
+export function buscarCadastro(lista,termo,hoje){
+  const limpar=s=>normal(s).replace(/[^a-z0-9]+/g,' ').trim()
+  const chave=limpar(termo)
+  if(termo.trim()&&!chave)return {titulares:[],pastas:[]}
+  const termos=chave.split(' ')
+  const sigla=chave.replaceAll(' ','')
+  const ordem=(a,b)=>a.localeCompare(b,'pt-BR')
+  const combina=texto=>termos.every(t=>texto.split(' ').some(p=>p.startsWith(t)))
+  const atual=p=>p.inicio<=hoje&&(!p.fim||p.fim>=hoje)
+  const titulares=lista.filter(p=>combina(limpar(p.nome)))
+    .sort((a,b)=>Number(atual(b))-Number(atual(a))||ordem(a.nome,b.nome)||b.inicio.localeCompare(a.inicio))
+  const porId=new Map()
+  for(const p of lista){
+    const outro=porId.get(p.orgao_id)
+    if(!outro||Number(atual(p))>Number(atual(outro))||atual(p)===atual(outro)&&p.inicio>outro.inicio)porId.set(p.orgao_id,p)
+  }
+  const exata=p=>limpar(p.sigla).replaceAll(' ','')===sigla
+  const pastas=[...porId.values()].filter(p=>exata(p)||combina(limpar(p.orgao)))
+    .sort((a,b)=>Number(exata(b))-Number(exata(a))||ordem(a.orgao,b.orgao))
+  return {titulares,pastas}
+}

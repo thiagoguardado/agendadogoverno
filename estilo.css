@@ -27,6 +27,14 @@ h1{font-size:clamp(34px,3.6vw,52px);line-height:1.15;margin:9px 0 25px;max-width
 #slogan{display:block;font:500 clamp(10px,1.4vw,13px)/1.4 DM,system-ui,sans-serif;letter-spacing:0;color:var(--muted);margin-top:2px}
 #cobertura{margin:6px 0 18px;font-size:15px;color:#d5f6ef}
 #cobertura span{margin:0 4px;color:#ffce55;font-weight:900}
+#contexto{display:flex;align-items:center;justify-content:space-between;gap:4px;position:relative}
+#seguirPerfil{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #ffffff65;border-radius:50%;background:transparent;color:white}
+#seguirPerfil .icon{width:21px;height:21px;stroke-width:1.8}
+#seguirPerfil[aria-pressed="true"] .icon{fill:currentColor;color:#8cede0}
+#seguirPerfil:focus-visible{outline:2px solid #8cede0;outline-offset:2px}
+@media(hover:hover){#seguirPerfil:hover{background:#ffffff18}}
+#avisoFavorito:empty{display:none}
+#avisoFavorito{position:absolute;right:0;top:100%;z-index:3;padding:8px 12px;background:white;color:#103746;border-radius:10px;font-size:13px;text-transform:none;letter-spacing:normal}
 #contexto a{display:inline-flex;gap:6px;align-items:center}
 footer .independencia{margin:0;font-size:13px;line-height:1.55;width:100%}
 h2{font-size:24px}
@@ -677,11 +685,6 @@ details.explica{margin:12px 0 20px;font-size:14px}
 #retrato{grid-row:1/3;display:flex}
 #retrato .avatar{width:92px;height:92px}
 #orgaoPerfil{align-self:start;margin:0;color:#c9ede7;font-size:17px;line-height:1.35;text-wrap:pretty}
-#acoesPerfil{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 18px}
-#acoesPerfil a{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;min-height:42px;padding:0 14px;border-radius:12px;color:white;border:1px solid #ffffff52}
-#acoesPerfil .icon{width:17px;height:17px}
-#acoesPerfil #seguirPerfil{background:#c1f4e6;color:#103746;border-color:transparent}
-#acoesPerfil a:hover{box-shadow:0 0 0 2px #80dbc8}
 @media(min-width:601px){
   .capa:has(.perfil)+main.wrap{margin-top:20px}
   .capa:has(.perfil) .wrap{padding-bottom:22px}
@@ -695,10 +698,92 @@ details.explica{margin:12px 0 20px;font-size:14px}
   .perfil #titulo{font-size:clamp(21px,5.8vw,28px)}
   #retrato .avatar{width:clamp(58px,17vw,76px);height:auto;aspect-ratio:1}
   #orgaoPerfil{font-size:14px}
-  #acoesPerfil{margin:0;gap:8px}
-  #acoesPerfil a{padding:0 11px;font-size:13px;min-height:44px}
 }
 @media(max-width:365px),(min-width:1101px) and (max-width:1200px){
   .trio .avatar{width:44px;height:44px}
   .trio a{gap:8px;padding:10px}
 }
+
+/* Histórico por órgão e vínculo */
+#orgaoPerfil a{color:inherit;text-decoration:none}
+#orgaoPerfil a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+#orgaoPerfil .icon,.nome-pasta .icon,.outra .icon{width:14px;height:14px;vertical-align:middle}
+#orgaoPerfil>span{display:block;margin-top:5px;font-size:13px;color:#bfdbdd}
+.detalhes aside .nota{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.detalhes aside .nota a{display:inline-flex;align-items:center;gap:3px;min-height:28px}
+.escolha-ano{margin:14px 0}
+.escolha-ano select{max-width:100%;width:100%;text-overflow:ellipsis}
+.pasta-hist{margin:14px 0}
+.pasta-hist h3{margin:18px 0 0;font:650 14px DM;color:var(--muted)}
+.passagem{display:flex;align-items:center;gap:14px;margin:12px 0}
+.passagem a:first-child{color:var(--ink);font:750 16px/1.35 var(--display)}
+.passagem p{font-size:13px}
+.pasta-hist details{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+.pasta-hist summary{color:var(--green);cursor:pointer;font-weight:650}
+.lacuna-pasta{margin-top:14px;border-left:3px solid #e9a523;padding-left:10px}
+.modos-ano{margin-bottom:12px;display:flex;background:#e6eeef;padding:4px;border-radius:14px}
+.modos-ano a{flex:1;text-align:center;white-space:nowrap;padding:11px 16px;border-radius:11px;font-size:14px}
+.modos-ano [aria-current]{background:white;color:var(--ink);box-shadow:0 1px 4px #10374617}
+.chave-ano{margin:-4px 0 14px;font-size:13px}
+.vinculo{position:relative;overflow-wrap:anywhere}
+.vinculo .person{min-width:0}
+.abrir-agenda{color:var(--ink)}
+.abrir-agenda:after{content:"";position:absolute;inset:0;border-radius:16px}
+.abrir-agenda:focus-visible:after{outline:2px solid var(--green)}
+.vinculo .tag{margin-top:6px}
+.nome-pasta,.outra{position:relative;z-index:1;font-size:14px;font-weight:600}
+.outra{display:inline-flex;align-items:center;margin:5px 0 0 8px;font-size:13px}
+.passagem .outra{margin-left:0}
+.emblema{background:#edf6f6}
+.emblema svg{width:62%;height:62%}
+
+/* Busca no cadastro e nas agendas */
+.termo-geral{display:flex;gap:8px}
+.termo-geral input{min-width:0}
+.termo-geral button{display:flex;align-items:center}
+.escopos{display:flex;gap:2px;background:#eef4f5;border-radius:12px;padding:3px}
+.explorar .escopos label{display:block;flex:1 0 auto;position:relative;cursor:pointer;color:#445e69;font-size:14px}
+.explorar .escopos input{position:absolute;opacity:0;inset:0;height:100%;cursor:pointer;margin:0}
+.escopos span{display:grid;place-items:center;min-height:40px;padding:0 4px;border-radius:10px}
+.escopos input:checked+span{background:white;color:var(--green);font-weight:750;box-shadow:0 1px 4px #10374621}
+.escopos input:focus-visible+span{outline:2px solid var(--green)}
+.explorar #refinar{margin:0;padding-top:12px;font-size:14px}
+#refinar .campos{margin-top:14px}
+#diretorio h2{margin:22px 0 10px;font-size:18px}
+#diretorio h2 span{font:700 13px DM;color:var(--green);background:#def4ef;border-radius:12px;padding:3px 7px}
+#diretorio .alvo{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px;margin:9px 0}
+.alvo strong{display:block;font-size:16px}
+.alvo p{margin:2px 0}
+.alvo small{font-size:12px}
+#diretorio .icon{color:var(--green)}
+@media(max-width:600px){
+  .termo-geral button span{display:none}
+  .termo-geral button{padding:0;width:46px;flex:none}
+  .explorar .escopos label{font-size:clamp(11px,3.2vw,14px)}
+  .escopos span{padding:0 2px}
+  #diretorio .alvo{gap:9px;padding:12px}
+}
+@media(max-width:355px){
+  .escopos{display:grid;grid-template-columns:1fr 1fr}
+}
+
+/* As duas visões compartilham o cabeçalho, o vínculo e a data. */
+#abasPerfil{display:flex;gap:5px;width:min(100%,408px);margin:5px 0 14px;border-bottom:1px solid #ffffff42}
+#abasPerfil a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;flex:1;color:#d9efef;font-weight:650;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+#abasPerfil .icon{width:18px;height:18px}
+#abasPerfil a[aria-current]{border-color:#77e5c6;color:white}
+.indicadores-perfil .metricas:has(>:only-child),.indicadores-perfil .metricas:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.historico-orgao{margin:0 0 15px}
+.historico-orgao>summary{cursor:pointer;font-weight:700;color:var(--green);padding:9px 0}
+@media(max-width:600px){
+  #abasPerfil{width:100%;margin:10px 0 -9px}
+}
+.indicadores-perfil{margin-bottom:16px}
+#abasPerfil{background:linear-gradient(90deg,transparent,#10374655);border-radius:10px 10px 0 0}
+.agenda-dia .nome-pasta{color:#466775;font-weight:500}
+.nome-pasta:hover{text-decoration:underline}
+
+.historico-orgao.trajetoria{margin:12px 0 0;font-size:14px}
+.trajetoria a{display:block;padding:10px 0;border-top:1px solid var(--border);font-weight:600}
+.trajetoria .icon{width:14px;height:14px;vertical-align:middle}
+.trajetoria small{display:block;color:var(--muted);font-weight:400;margin-top:3px;font-size:13px}

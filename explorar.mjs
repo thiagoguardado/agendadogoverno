@@ -1,6 +1,7 @@
-import {indice,historicoPublico,economia,atualizarFaixa,conferirLimite,consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,validar,vazio} from './portal.mjs'
-import {esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs'
-import {brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs'
+import {indice,historicoPublico,economia,atualizarFaixa,conferirLimite,consultarFicha,criarConsultaMensal,periodoBusca,api,base,site,caminho,filtrar,segue,lerFavoritos,salvarFavoritos,vazio} from './portal.mjs?v=coracao1'
+import {buscarCadastro,esc,legivel,pesquisa,hora,tipos,conteudoFicha} from './ficha.mjs?v=busca1'
+import {rotaOrgao,situacaoVinculo,brasilia,tempo,numero,emExercicio,semana} from './agenda.mjs?v=perfis1'
+import {simbolo} from './orgaos.mjs'
 import {avatar} from './retratos.mjs'
 
 const icon=id=>`<svg class="icon" aria-hidden="true"><use href="${base}icons.svg#${id}"/></svg>`
@@ -92,18 +93,85 @@ function buscar(){
   const inicial=periodoBusca('','',hoje)
   const ultimo=cobertura.at(-1)
   const periodo=ultimo?ultimo.slice(5)+'/'+ultimo.slice(0,4):'período indisponível'
-  painel.innerHTML=`<form><fieldset>
-    <label class="inteira">Assunto ou participante<input type="search" name="termo" placeholder="Digite um tema ou nome" maxlength="150"></label>
-    <label class="inteira">Pesquisar em<select name="campo"><option value="">Títulos e participantes</option><option value="pessoas">Somente participantes</option><option value="titulos">Somente títulos</option></select></label>
-    <label>De<input type="date" name="de" min="2022-10-09" max="9999-12-31" value="${inicial.de}"></label>
-    <label>Até<input type="date" name="ate" min="2022-10-09" max="9999-12-31" value="${inicial.ate}"></label>
-    ${filtros()}
-    <label>Tipo<select name="tipo"><option value="">Todos os tipos</option>${opcoes(Object.entries(tipos).slice(0,4))}</select></label>
-    <button>${icon('search')}Buscar</button>
+  painel.innerHTML=`<form class="busca-geral"><fieldset>
+    <div class="inteira termo-geral">
+      <input type="search" name="termo" aria-label="Nome, órgão, sigla ou assunto" placeholder="Nome, órgão, sigla ou assunto" maxlength="150" autocomplete="off" enterkeyhint="search">
+      <button aria-label="Buscar">${icon('search')}<span>Buscar</span></button>
+    </div>
+    <div class="inteira escopos" role="radiogroup" aria-label="Mostrar resultados de">
+      ${[['','Tudo'],['titulares','Titulares'],['pastas','Órgãos'],['agenda','Compromissos']].map(([v,n])=>
+        `<label><input type="radio" name="escopo" value="${v}" ${v?'':'checked'}><span>${n}</span></label>`).join('')}
+    </div>
+    <details id="refinar" class="inteira">
+      <summary>Filtros de compromissos</summary>
+      <div class="campos">
+        <label class="inteira">Pesquisar em<select name="campo"><option value="">Títulos e participantes</option><option value="pessoas">Somente participantes</option><option value="titulos">Somente títulos</option></select></label>
+        <label>De<input type="date" name="de" min="2022-10-09" max="9999-12-31" value="${inicial.de}"></label>
+        <label>Até<input type="date" name="ate" min="2022-10-09" max="9999-12-31" value="${inicial.ate}"></label>
+        ${filtros()}
+        <label>Tipo<select name="tipo"><option value="">Todos os tipos</option>${opcoes(Object.entries(tipos).slice(0,4))}</select></label>
+        <button>Buscar compromissos</button>
+      </div>
+    </details>
   </fieldset></form>
-  <p class="cobertura-busca">Sem datas, buscamos nos últimos 30 dias. Períodos longos são consultados em blocos de até três meses, do mais recente para o mais antigo. Nomes informados pela CGU até ${periodo}, com cobertura parcial. A lista não confirma presença. Pode haver homônimos.</p>
-  <a class="acao-icone" href="${base}arquivo/">Explorar arquivo histórico ${icon('arrow-right')}</a>`
+  <div id="diretorio" aria-live="polite"></div>
+  <div id="notaBusca">
+    <p class="cobertura-busca">Sem datas, a busca de compromissos cobre os últimos 30 dias. Períodos maiores são consultados em blocos de até três meses.</p>
+    <p>Participantes até ${periodo}, com cobertura parcial. Pode haver homônimos. A lista não confirma presença.</p>
+    <a class="acao-icone" href="${base}arquivo/">Explorar arquivo histórico ${icon('arrow-right')}</a>
+  </div>`
   const form=painel.querySelector('form')
+  const diretorio=$('diretorio')
+  resultados.after($('notaBusca'))
+  form.addEventListener('invalid',()=>{$('refinar').open=true},true)
+  const soCadastro=escopo=>escopo==='titulares'||escopo==='pastas'
+  function exibirCadastro(){
+    const {termo,escopo}=form.elements
+    const modo=escopo.value, texto=termo.value.trim(), exclusivo=soCadastro(modo)
+    $('refinar').hidden=exclusivo
+    $('notaBusca').hidden=exclusivo
+    for(const input of form.querySelectorAll('input[type=date]'))input.disabled=exclusivo
+    termo.placeholder=modo==='titulares'?'Nome de titular ou ex-titular':modo==='pastas'?'Nome do órgão ou sigla':modo==='agenda'?'Assunto ou participante':'Nome, órgão, sigla ou assunto'
+    termo.setAttribute('aria-label',termo.placeholder)
+    diretorio.replaceChildren()
+    if(modo==='agenda'||(!exclusivo&&!texto))return
+    const {titulares,pastas}=buscarCadastro(lista,texto,hoje)
+    const vinculo=p=>{
+      const fim=p.fim&&p.fim<hoje?p.fim:hoje
+      const rotulo=situacaoVinculo(p,hoje)
+      return `<a class="achado alvo" href="${agenda(p.id,fim)}">${rosto(p)}
+        <div><strong>${esc(p.nome)}</strong><p>${esc(p.orgao)}</p>
+        <small>${rotulo} · ${p.fim?data(p.inicio)+' a '+data(p.fim):'Desde '+data(p.inicio)}</small></div>${icon('chevron-right')}</a>`
+    }
+    const pasta=p=>{
+      const vigente=emExercicio(p,hoje)
+      const dia=vigente?hoje:p.fim||hoje
+      return `<a class="achado alvo" href="${base}?data=${dia}#${rotaOrgao(p.sigla)}">
+        <span class="avatar emblema"><svg aria-hidden="true" viewBox="0 0 24 24">${simbolo(p.sigla)}</svg></span>
+        <div><small>${esc(p.sigla)}</small><strong>${esc(p.orgao)}</strong>
+        <p>${vigente?'Titular · '+esc(p.nome):'Histórico de titulares'}</p></div>${icon('chevron-right')}</a>`
+    }
+    function grupo(chave,titulo,itens,render){
+      if(!itens.length||modo&&modo!==chave)return
+      const sec=document.createElement('section')
+      sec.innerHTML=`<h2>${titulo} <span>${itens.length}</span></h2>`
+      diretorio.append(sec)
+      if(exclusivo)paginar(sec,itens,render)
+      else{
+        sec.insertAdjacentHTML('beforeend',itens.slice(0,3).map(render).join(''))
+        if(itens.length>3){
+          const todos=document.createElement('button')
+          todos.className='leve'
+          todos.textContent='Ver todos ('+itens.length+')'
+          todos.onclick=()=>{form.elements.escopo.value=chave;form.oninput();form.querySelector('input:checked').focus()}
+          sec.append(todos)
+        }
+      }
+    }
+    grupo('pastas','Órgãos',pastas,pasta)
+    grupo('titulares','Titulares e ex-titulares',titulares,vinculo)
+    if(exclusivo&&!diretorio.children.length)diretorio.innerHTML='<p>Nenhum resultado no cadastro. Tente outro nome ou sigla.</p>'
+  }
   const anterior=document.createElement('button')
   anterior.type='button'
   anterior.className='leve'
@@ -116,12 +184,19 @@ function buscar(){
   let detalhar=false
   completar.onclick=()=>{detalhar=true;continuar=completar.dataset.ate;form.requestSubmit()}
   let continuar=''
-  form.oninput=()=>{anterior.hidden=true;completar.hidden=true;detalhar=false;continuar=''}
+  form.oninput=()=>{
+    anterior.hidden=true;completar.hidden=true;detalhar=false;continuar=''
+    estado.textContent=''
+    resultados.replaceChildren()
+    exibirCadastro()
+  }
   anterior.onclick=()=>{
     continuar=anterior.dataset.ate
     form.requestSubmit()
   }
   ligar(form,async f=>{
+    exibirCadastro()
+    if(soCadastro(f.escopo))return
     atualizarFaixa()
     const consultarExtras=detalhar
     detalhar=false
@@ -197,12 +272,13 @@ function buscar(){
       anterior.textContent='Buscar período anterior até '+data(bloco.anterior)
       anterior.hidden=false
     }
-    estado.textContent=data(f.de)+' a '+data(f.ate)+' · '+(itens.length?numero(itens.length)+(itens.length===1?' resultado':' resultados'):'Nenhum resultado nos dados consultados.')+
+    estado.textContent='Compromissos · '+data(f.de)+' a '+data(f.ate)+' · '+(itens.length?numero(itens.length)+(itens.length===1?' resultado':' resultados'):'Nenhum resultado nos dados consultados.')+
       (erros?' Consulta incompleta. Tente novamente.':'')+
       (semFicha?' Sem dados de participantes em '+numero(semFicha)+(semFicha===1?' compromisso.':' compromissos.'):'')+
       (pendentes.length>15?' Filtre por data ou autoridade para consultar até 15 fichas fora do índice por busca.':'')
     paginar(resultados,itens,linha)
-    if(estado.getBoundingClientRect().top>innerHeight/2)estado.scrollIntoView({block:'start'})
+    const alvo=diretorio.children.length?diretorio:estado
+    if(alvo.getBoundingClientRect().top>innerHeight/2)alvo.scrollIntoView({block:'start'})
   })
 }
 
@@ -304,7 +380,7 @@ async function compromisso(){
   estado.classList.remove('inicial')
   estado.textContent=''
   painel.innerHTML=`<article class="unico">
-    <a class="person" href="${agenda(i,dia)}">${rosto(p)}<span>${esc(p.nome)}<small>${esc(p.orgao)}</small></span></a>
+    <div class="person">${rosto(p)}<span><a href="${agenda(i,dia)}">${esc(p.nome)}</a><small><a href="${base}?data=${dia}#${rotaOrgao(p.sigla)}">${esc(p.orgao)}</a></small></span></div>
     <p>${e?esc(quando(e))+' · Brasília':''}</p><h2>${esc(titulo)}</h2>
     <p>${e?'A agenda publicada não confirma presença.':erro?'Falha ao consultar a agenda. Tente novamente.':'O registro não aparece nos dados disponíveis. Isso não confirma cancelamento.'}</p>
     <div class="acoes"><button id="linkEvento">${icon('share')}Compartilhar link</button>${e?`<button class="leve" id="imagemEvento">${icon('image')}Imagem</button>`:''}</div>
@@ -336,12 +412,10 @@ async function compromisso(){
   finally{$('dados').classList.remove('consultando')}
 }
 
-const armazenamento='hora-publica:agenda:v1'
 function favoritos(){
   let selecao=vazio()
   try{
-    const salvo=localStorage.getItem(armazenamento)
-    if(salvo)selecao=validar(JSON.parse(salvo),pessoas)
+    selecao=lerFavoritos(pessoas)
   }catch{estado.textContent='Não foi possível ler os favoritos deste navegador.'}
   const seguir=lista.find(p=>String(p.id)===parametros.get('seguir'))
   painel.innerHTML=`<article>
@@ -358,12 +432,14 @@ function favoritos(){
     escolha.innerHTML='<option value="">Selecione…</option>'+opcoes(orgao?orgaos:disponiveis.map(p=>[p.id,p.nome+' · '+p.sigla+(p.fim&&p.fim<hoje?' · encerrado':'')]))
     if(seguir)escolha.value=orgao?seguir.orgao_id:seguir.id
   }
+  const seguirOrgao=parametros.get('orgao')
+  if(orgaos.some(([id])=>String(id)===seguirOrgao))campo.value='orgaos'
   campo.onchange()
+  if(campo.value==='orgaos')escolha.value=seguirOrgao
   function salvar(){
     estado.textContent=''
     try{
-      if(selecao.orgaos.length+selecao.autoridades.length)localStorage.setItem(armazenamento,JSON.stringify(selecao))
-      else localStorage.removeItem(armazenamento)
+      salvarFavoritos(selecao)
     }catch{estado.textContent='Este navegador não conseguiu salvar a alteração. Ela vale só até você sair desta página.'}
     exibir()
   }

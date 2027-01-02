@@ -1,4 +1,5 @@
 import {base,site} from './portal.mjs'
+import {rotaPerfil} from './agenda.mjs?v=perfis1'
 import {avatar} from './retratos.mjs'
 export function paginaPublica(raiz, caminho, dominio=site){
   const rota=caminho.slice(raiz.length)
@@ -8,11 +9,13 @@ export function destino(base, atual, dia, fixarDia=false) {
   const url = new URL(base)
   if (!dia) return url.href
   const rota = atual.hash
-  if (/^#(sobre|estatisticas|semanal|mensal|anual|\d+)$/.test(rota)) url.hash = rota
-  const estatisticas=/^#(estatisticas|semanal|mensal|anual)$/.test(rota)
+  const perfil=rotaPerfil(rota)
+  if (perfil||/^#(sobre|estatisticas|semanal|mensal|anual|\d+)$/.test(rota)) url.hash = rota
+  const estatisticas=perfil?.periodo||/^#(estatisticas|semanal|mensal|anual)$/.test(rota)
   if ((estatisticas || (fixarDia && rota!=='#sobre')) && /^\d{4}-\d{2}-\d{2}$/.test(dia)) url.searchParams.set('data', dia)
   const orgao = atual.searchParams.get('orgao')
   if (url.hash === '#anual' && orgao) url.searchParams.set('orgao', orgao)
+  if(url.hash==='#anual'&&!orgao&&atual.searchParams.get('visao')==='orgaos')url.searchParams.set('visao','orgaos')
   return url.href
 }
 
@@ -36,7 +39,7 @@ function instalar(barra) {
     }
   }
   botao.onclick=()=>{
-    if(dialogo&&(!location.hash||/^#(inicio|\d+)$/.test(location.hash)))dialogo.showModal()
+    if(dialogo&&(!location.hash||location.hash==='#inicio'||rotaPerfil(location.hash)?.periodo===''))dialogo.showModal()
     else enviar(false)
   }
 }
@@ -51,7 +54,7 @@ function compartilhar(botao){
     if (navigator.share) {
       try {
         const semData=!new URL(url).searchParams.has('data') && document.querySelector('#dia')
-        const title=semData ? (/^#\d+$/.test(location.hash)?document.querySelector('#titulo').textContent+' · Hora Pública':'Hora Pública') : document.title
+        const title=semData ? (rotaPerfil(location.hash)?document.querySelector('#titulo').textContent+' · Hora Pública':'Hora Pública') : document.title
         await navigator.share({title,url})
         return
       } catch (erro) {

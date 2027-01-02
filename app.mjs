@@ -1,7 +1,8 @@
 import {esc,normal,hora,tipos,conteudoFicha,datasOficiais} from './ficha.mjs'
-import {historicoPublico,intervalo as intervaloConsulta,atualizarFaixa,economia,conferirLimite,caminho,consultarFicha,criarConsultaMensal} from './portal.mjs'
+import {historicoPublico,intervalo as intervaloConsulta,atualizarFaixa,economia,conferirLimite,caminho,consultarFicha,criarConsultaMensal,lerFavoritos,salvarFavoritos} from './portal.mjs?v=coracao1'
 import {avatar} from './retratos.mjs'
-import {diaSemana,escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=semana3'
+import {simbolo} from './orgaos.mjs'
+import {rotaPerfil,rotaOrgao,semanaPerfil,situacaoVinculo,outrasPastas,intervalosSemCadastro,porOrgao,diaSemana,escala,tracos,numero,tempo,estadoSemHoras,csvMudancas,brasilia,resumo,duracaoExtensa,anterior,compararSemana,destaques,mensal,emExercicio,diaDoPerfil} from './agenda.mjs?v=perfis1'
 const $ = id => document.getElementById(id)
 const dia = $('dia'), busca = $('busca'), filtro = $('filtro')
 function horasVisuais(minutos){
@@ -44,16 +45,26 @@ function mini(p,maximo){
   ).join('')}</svg>`
 }
 
-function linhaHoras(p,maximo,perfil,extra='',aviso=''){
+function identidadeLinha(p,href){
+  const pasta=rotaPerfil(location.hash)?.orgao
+    ? rotuloVinculo(p)
+    : `<a class="nome-pasta" href="#${rotaOrgao(p.sigla)}">${esc(p.orgao)} ${icon('chevron-right')}</a>`
+  return `<div class="person">${selo(p)}<div>
+    <a class="abrir-agenda" href="${href}"><b>${esc(p.nome)}</b></a>
+    <p>${pasta}</p>
+    </div></div>`
+}
+
+function linhaHoras(p,maximo,extra='',aviso=''){
   const total=p.total??p.compromissos?.length
   const coberto=p.dias!==0&&!p.erro
   const grafico=aviso||(!coberto?tag(p.erro?'Falha na coleta':'Sem dias cobertos'):
     p.minutos?mini(p,maximo):`<span class="sem-horas">${estadoSemHoras(total,p.eventos)}</span>`)
-  return `<a class="row estat" href="${perfil?'?data='+perfil:''}#${p.id}">
-    <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
+  return `<div class="row estat vinculo">
+    ${identidadeLinha(p,linkEstatistica(p.id))}
     <div class="num">${coberto?horasVisuais(p.minutos):'—'}</div>
     <div class="serie">${grafico}</div>${icon('chevron-right')}
-    ${coberto&&(total||extra||aviso)?`<p class="resumo-horas">${quantidade(total)}${extra}</p>`:''}</a>`
+    ${coberto&&(total||extra||aviso)?`<p class="resumo-horas">${quantidade(total)}${extra}</p>`:''}</div>`
 }
 
 function metodo(resumo,detalhes){
@@ -269,7 +280,9 @@ function perfil(p,hoje) {
     </div>${mini(p,1)}`}
     ${hoje||p.erro?'<section>'+destaque(p,hoje)+(atual&&proximo?'<p>Próximo · '+hora(proximo)+'<br>'+assunto(proximo)+'</p>':'')+'</section>':''}
     ${!p.erro && p.coleta?'<button id="criarCartao" aria-haspopup="dialog">'+imagem+' Compartilhar imagem</button>':''}
-    <div class="nota">Última coleta · ${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Indisponível'}</div>
+    <div class="nota">Última coleta · ${p.coleta?new Date(p.coleta).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Indisponível'}
+      <a href="${esc(fonte(p))}" target="_blank" rel="noopener noreferrer">Ver na CGU ${icon('arrow-up-right')}</a>
+    </div>
     </article></aside><div><h2>Linha do tempo</h2><ol>${timeline||'<li class="vazio">'+(p.erro?'Agenda indisponível':'Nenhum compromisso publicado para este dia.')+'</li>'}</ol></div></div>`
 }
 
@@ -330,14 +343,14 @@ const periodoSemana=data=>dataBR(anterior(data,7))+' a '+dataBR(anterior(data,1)
 function realcar(itens,periodo){
   const {grupo}=destaques(itens)
   const maximo=escala(itens)
-  const abas=document.querySelector('#painel .abas')
+  const abas=document.querySelector('#painel .escolha-ano')||document.querySelector('#painel .abas')
   if(!grupo.length||!abas)return
   const data=dia.value, rota=location.hash
   const registros=grupo.map(p=>({...p,maximo,detalhe:quantidade(p.total)+(rota==='#estatisticas'?'':' · '+p.dias+(p.dias===1?' dia':' dias'))}))
   abas.insertAdjacentHTML('afterend',`<article class="destaques">
     <div class="bar"><div><small>${esc(periodo)}</small><h2>Mais horas agendadas</h2></div>
     <button id="cardDestaques" aria-haspopup="dialog" aria-label="Compartilhar imagem dos destaques">${imagem} Imagem</button></div>
-    <div class="trio${grupo.some(p=>p.minutos>=6000)?' totais-longos':''}">${registros.map(p=>`<a href="?data=${p.perfil}#${p.id}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
+    <div class="trio${grupo.some(p=>p.minutos>=6000)?' totais-longos':''}">${registros.map(p=>`<a href="${linkEstatistica(p.id)}" aria-label="${esc(p.nome+' · '+p.orgao+' · '+tempo(p.minutos)+' · '+p.detalhe)}">
       ${selo(p)}<div><b>${esc(p.nome)}</b><small>${esc(p.sigla)} · ${p.detalhe}</small>
       <div class="duracao"><strong>${horasVisuais(p.minutos)}</strong>${mini(p,maximo)}</div></div>
     </a>`).join('')}</div>
@@ -385,7 +398,7 @@ async function painelSemana(){
     metodo(`7 dias completos · ${excluidas?excluidas+' agendas excluídas':'Como calculamos'}`,
       'Só entram titulares com dados nos sete dias anteriores à data escolhida. Horários simultâneos contam uma vez. O Banco Central participa apenas da lista geral.')
   realcar(itens,periodoSemana(data))
-  $('lista').innerHTML='<h2 class="mes-titulo">Horas agendadas</h2>'+itens.map(p=>linhaHoras(p,maior,p.perfil)).join('')
+  $('lista').innerHTML='<h2 class="mes-titulo">Horas agendadas</h2>'+itens.map(p=>linhaHoras(p,maior)).join('')
   concluir()
 }
 
@@ -401,26 +414,121 @@ function comparativo(agora) {
   realcar(validas.map(p=>({...p,perfil:diaDoPerfil(p,dia.value)})), $('data').textContent)
   const maior=escala(validas)
   $('lista').innerHTML='<h2 class="mes-titulo">Horas agendadas</h2>'+pessoas.sort((a,b)=>b.minutos-a.minutos||b.dias-a.dias||a.nome.localeCompare(b.nome))
-    .map(p=>linhaHoras(p,maior,diaDoPerfil(p,dia.value),' · '+diasSem(p))).join('')
+    .map(p=>linhaHoras(p,maior,' · '+diasSem(p))).join('')
 }
 
 function diasSem(p,curto=false){
   return p.uteis?p.sem+' de '+p.uteis+(curto?' sem registros':' dias sem registros'):'Sem dias elegíveis'
 }
 
+let consultaCadastro
+function lerCadastro(){
+  consultaCadastro??=fetch('indice/catalogo.json',{signal:AbortSignal.timeout(8000)})
+    .then(r=>r.ok?r.json():Promise.reject()).then(r=>r.pessoas)
+    .catch(()=>{consultaCadastro=null;return {}})
+  return consultaCadastro
+}
+const linkOrgao=(sigla,data=dia.value)=>'?data='+data+'#'+rotaOrgao(sigla)
+function rotuloVinculo(p){
+  const situacao=situacaoVinculo(p,brasilia().slice(0,10))
+  return tag(situacao,situacao==='Titular atual'?'publicada':'')
+}
+function trajetoria(p,cadastro){
+  if(!p)return ''
+  return outrasPastas(p,cadastro).map(q=>{
+    const quando=q.inicio>p.inicio?'Depois':'Antes'
+    return `<a class="outra" href="${linkOrgao(q.sigla,q.inicio)}">${quando} · ${esc(q.sigla)} ${icon('chevron-right')}</a>`
+  }).join('')
+}
+function periodoTitular(p){
+  const status=situacaoVinculo(p,brasilia().slice(0,10))
+  if(!p.inicio)return status
+  if(status==='Ex-titular')return `Ex-titular · ${dataBR(p.inicio)} a ${dataBR(p.fim)}`
+  if(status==='Início previsto')return 'Início previsto em '+dataBR(p.inicio)
+  return 'Titular desde '+dataBR(p.inicio)
+}
+
+function perfilOrgao(pessoa){
+  $('orgaoPerfil').innerHTML=`<a href="${linkOrgao(pessoa.sigla)}">${esc(pessoa.orgao)} ${icon('chevron-right')}</a>
+    <span>${periodoTitular(pessoa)}</span>`
+}
+
+function trajetoriaPerfil(pessoa,cadastro){
+  const outras=outrasPastas(pessoa,cadastro)
+  if(!outras.length)return ''
+  const passagens=[pessoa,...outras].sort((a,b)=>b.inicio.localeCompare(a.inicio))
+  return `<details class="historico-orgao trajetoria"><summary>Trajetória profissional</summary>
+    ${passagens.map(p=>`<a href="${linkOrgao(p.sigla,p.inicio)}">${esc(p.orgao)} ${icon('chevron-right')}
+      <small>${periodoTitular(p)}</small></a>`).join('')}
+    </details>`
+}
+
+function historicoPasta(lista,cadastro,ano){
+  if(!lista.length)return '<article>Histórico de titulares indisponível.</article>'
+  const hoje=brasilia().slice(0,10)
+  const ficha=p=>{
+    const data=p.fim&&p.fim<hoje?p.fim:hoje
+    return `<div class="passagem">${selo(p)}<div>
+      <a href="?data=${data}#${p.id}">${esc(p.nome)}</a>
+      <p>${p.fim?dataBR(p.inicio)+' a '+dataBR(p.fim):'Desde '+dataBR(p.inicio)}</p>
+      ${trajetoria(p,cadastro)}</div></div>`
+  }
+  const atual=lista.find(p=>emExercicio(p,hoje))
+  const anteriores=lista.filter(p=>p.fim&&p.fim<hoje).sort((a,b)=>b.inicio.localeCompare(a.inicio))
+  const lacunas=intervalosSemCadastro(lista).filter(l=>l.de.slice(0,4)<=ano&&l.ate.slice(0,4)>=ano)
+  return `<article class="pasta-hist"><h2>${esc((atual||lista[0]).orgao)}</h2>
+    <h3>Titular atual</h3>${atual?ficha(atual):'<p>Sem confirmação no cadastro.</p>'}
+    ${anteriores.length?`<details><summary>Titulares anteriores (${anteriores.length})</summary>${anteriores.map(ficha).join('')}</details>`:''}
+    ${lacunas.map(l=>`<p class="lacuna-pasta">Sem titular identificado no cadastro de ${dataBR(l.de)} a ${dataBR(l.ate)}.</p>`).join('')}
+  </article>`
+}
+
+function linhaAnual(p,max,cadastro,grupo,ano,dadosAno){
+  const vinculo=cadastro[p.id]
+  const url=linkOrgao(p.sigla)
+  const perfil=grupo?url:linkEstatistica(p.id)
+  const detalhe=grupo?`<a class="nome-pasta" href="#${rotaOrgao(p.sigla)}/anual">Estatísticas de ${ano} ${icon('chevron-right')}</a>`:
+    `<a class="nome-pasta" href="${url}">${esc(p.orgao)} ${icon('chevron-right')}</a>`
+  const periodo=grupo?'':dataCurta(p.primeiro)+' a '+dataCurta(p.ultimo)+' · '
+  const falhas=dadosAno.falhasPorId?.[p.id]||[]
+  const mesAtual=brasilia().slice(0,7)
+  const meses='jan fev mar abr mai jun jul ago set out nov dez'.split(' ')
+  const faltas=grupo?[]:p.serie.flatMap((v,i)=>{
+    const mes=ano+'-'+String(i+1).padStart(2,'0')
+    if(v!=null||falhas.includes(mes)||mes<'2022-10'||mes>=mesAtual)return []
+    if(!vinculo||mes<vinculo.inicio.slice(0,7)||vinculo.fim&&mes>vinculo.fim.slice(0,7))return []
+    return [meses[i]]
+  })
+  return `<div class="row estat vinculo">
+    <div class="person">${grupo?emblema(p):selo(p)}<div>
+      <a class="abrir-agenda" href="${perfil}"><b>${esc(grupo?p.orgao:p.nome)}</b></a>
+      <p>${detalhe}</p>${grupo?'':rotuloVinculo(vinculo)+trajetoria(vinculo,cadastro)}</div></div>
+    <div class="num">${horasVisuais(p.minutos)}</div><div class="serie">${mini(p,max)}</div>${icon('chevron-right')}
+    <p class="resumo-horas">${quantidade(p.total)} · ${tempo(Math.round(p.minutos/p.dias))} por dia<br>
+    ${periodo}${p.dias} dias cobertos${grupo?'':' · '+diasSem(p,true)}
+    ${falhas.length?`<br><strong>Falha na coleta em ${falhas.map(m=>meses[Number(m.slice(5))-1]).join(', ')}</strong>`:''}
+    ${faltas.length?`<br><strong>Sem dados em ${faltas.join(', ')}</strong>`:''}</p></div>`
+}
+
 let anoCarregado, anual, pedidoAno=0
 const dataCurta = valor => valor.slice(8,10)+'/'+valor.slice(5,7)
+async function obterAno(ano){
+  if(ano===anoCarregado)return anual
+  const resposta=await fetch('https://horapublica.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache',signal:AbortSignal.timeout(20000)})
+  if(!resposta.ok) throw Error()
+  const resumo=await resposta.json()
+  anual=resumo
+  anoCarregado=ano
+  return resumo
+}
 async function compararAno(ano){
-  const token=++pedidoAno
+  const token=++pedidoAno, catalogo=lerCadastro()
+  let dadosAno=anual
   if(ano!==anoCarregado){
     if(tela!==chaveTela()) esperar('Carregando o ano…')
     try {
-      const resposta=await fetch('https://horapublica.thiagoguardado.workers.dev/ano-'+ano+'.json',{cache:'no-cache',signal:AbortSignal.timeout(20000)})
-      if(!resposta.ok) throw Error()
-      const resumo=await resposta.json()
+      dadosAno=await obterAno(ano)
       if(token!==pedidoAno || location.hash!=='#anual') return
-      anual=resumo
-      anoCarregado=ano
     } catch {
       if(token===pedidoAno && location.hash==='#anual'){
         $('painel').innerHTML='<article>Ano indisponível. Consulte os meses no arquivo abaixo.</article>'+abas()
@@ -430,27 +538,50 @@ async function compararAno(ano){
       return
     }
   }
-  const orgaos=new Map(anual.pessoas.map(p=>[p.sigla,p.orgao]))
-  const filtroOrgao=new URL(location.href).searchParams.get('orgao')
+  const cadastro=await catalogo
+  if(token!==pedidoAno||location.hash!=='#anual')return
+  const lista=Object.values(cadastro)
+  const orgaos=new Map([...dadosAno.pessoas,...lista].map(p=>[p.sigla,p.orgao]))
+  const parametros=new URL(location.href).searchParams
+  const filtroOrgao=parametros.get('orgao')
   const pasta=orgaos.has(filtroOrgao)?filtroOrgao:''
-  if(pasta) document.title=orgaos.get(pasta)+' · '+document.title
-  const itens=anual.pessoas.filter(p=>!pasta||p.sigla===pasta)
-  itens.sort((a,b)=>pasta?a.primeiro.localeCompare(b.primeiro):b.minutos-a.minutos)
+  const grupo=!pasta&&parametros.get('visao')==='orgaos'
+  const idOrgao=lista.find(p=>p.sigla===pasta)?.orgao_id
+  const pertence=p=>idOrgao!=null&&cadastro[p.id]?cadastro[p.id].orgao_id===idOrgao:p.sigla===pasta
+  if(pasta)document.title=orgaos.get(pasta)+' · '+document.title
+  const itens=dadosAno.pessoas.filter(p=>!pasta||pertence(p))
+  itens.sort((a,b)=>pasta?b.primeiro.localeCompare(a.primeiro):b.minutos-a.minutos)
+  const historico=lista.filter(pertence)
+  const hoje=brasilia().slice(0,10)
+  const semDados=(pasta?historico:grupo?[]:lista).filter(p=>
+    p.inicio<hoje&&ano+'-01-01'<hoje&&p.inicio.slice(0,4)<=ano&&
+    (!p.fim||p.fim.slice(0,4)>=ano)&&!itens.some(q=>q.id===p.id))
   const total=k=>itens.reduce((n,p)=>n+p[k],0)
   const opcoes=[...orgaos].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR')).map(([s,n])=>
     `<option value="${esc(s)}" ${pasta===s?'selected':''}>${esc(n)}</option>`).join('')
-  $('painel').innerHTML=metricas([[itens.length,'Mandatos','users-round'],[total('total'),'Compromissos','calendar-check-2'],
-    [total('sem'),'Dias sem registros','calendar-x-2'],[horasVisuais(total('minutos')),'Horas agendadas','clock-3']])+abas()+graficosPeriodo(itens,'ano')+
-    metodo(`Cobertura parcial · ${anual.meses} meses${anual.falhas?' · '+anual.falhas+' consultas excluídas por falha':''}`,
-      `Cada compromisso conta uma vez por titular. A média inclui fins de semana. Dias sem registros contam de segunda a sexta, exceto afastamentos integrais. ${regraDuracao}`)
-  if(!pasta)realcar(itens.map(p=>({...p,perfil:p.perfil||p.primeiro})),ano)
-  const max=escala(itens)
-  $('lista').innerHTML=`<div class="bar filtros"><h2>Horas agendadas</h2><select id="pasta" aria-label="Filtrar por órgão"><option value="">Todos os órgãos</option>${opcoes}</select></div>`+
-    (itens.map(p=>linhaHoras(p,max,p.perfil||p.primeiro,
-      ` · ${tempo(Math.round(p.minutos/p.dias))} por dia<br>${dataCurta(p.primeiro)} a ${dataCurta(p.ultimo)} · ${p.dias} dias · ${diasSem(p,true)}`)).join('')||'<article>Sem dias encerrados com dados disponíveis.</article>')
+  const baseAno='?data='+dia.value
+  const modos=`<div class="modos-ano"><a href="${baseAno}#anual" ${!grupo?'aria-current="page"':''}>Por titular</a>
+      <a href="${baseAno}&amp;visao=orgaos#anual" ${grupo?'aria-current="page"':''}>Por órgão</a></div>`
+  const linhas=grupo?porOrgao(itens,cadastro):itens
+  const opcoesAno=`<div class="escolha-ano">${pasta?'':modos}<select id="pasta" aria-label="Filtrar por órgão"><option value="">Todos os órgãos</option>${opcoes}</select></div>`
+  const cobertura=dadosAno.falhas&&!pasta?` · ${dadosAno.falhas} consultas com falha`:''
+  $('painel').innerHTML=metricas([[linhas.length,grupo?'Órgãos com dados':'Vínculos com dados','users-round'],[total('total'),'Compromissos','calendar-check-2'],
+    [total('sem'),'Dias sem registros','calendar-x-2'],[horasVisuais(total('minutos')),'Horas agendadas','clock-3']])+abas()+opcoesAno+
+    (pasta?historicoPasta(historico,cadastro,ano):'')+
+    graficosPeriodo(itens,'ano')+metodo('Como calculamos'+cobertura,
+      `Cada compromisso conta uma vez por titular. A média inclui fins de semana. Dias sem registros contam de segunda a sexta, exceto afastamentos integrais. As datas dos vínculos vêm do cadastro do e-Agendas e podem ser ajustadas para evitar sobreposição. ${regraDuracao}`)
+  if(!pasta&&!grupo)realcar(itens.map(p=>({...p,perfil:p.perfil||p.primeiro})),ano)
+  const max=escala(linhas)
+  const chave=linhas.length?'<p class="chave-ano">Janeiro a dezembro · Traço indica zero horas. Espaço vazio indica mês sem cobertura.</p>':''
+  $('lista').innerHTML=`<div class="bar filtros"><h2>Horas agendadas · ${ano}</h2>${pasta?`<a href="${baseAno}&amp;visao=orgaos#anual">Comparar órgãos</a>`:''}</div>
+    ${chave}`+
+    linhas.map(p=>linhaAnual(p,max,cadastro,grupo,ano,dadosAno)).join('')+
+    semDados.map(p=>`<article><b>${esc(p.nome)}</b><p>${dadosAno.falhasPorId?.[p.id]?'Falha na coleta':'Sem dados consolidados'} em ${ano}.</p></article>`).join('')+
+    (linhas.length||semDados.length?'':`<article>Sem dias encerrados com dados disponíveis. <a href="?data=${Number(ano)-1}-01-01${pasta?'&amp;orgao='+encodeURIComponent(pasta):grupo?'&amp;visao=orgaos':''}#anual">Ver ${Number(ano)-1}</a></article>`)
   concluir()
   $('pasta').onchange=e=>{
     const url=new URL(location.href)
+    if(e.target.value)url.searchParams.delete('visao')
     if(e.target.value) url.searchParams.set('orgao',e.target.value)
     else url.searchParams.delete('orgao')
     history.replaceState(null,'',url)
@@ -459,9 +590,9 @@ async function compararAno(ano){
   }
 }
 
-function abas(){
+function abas(chave=''){
   return '<div class="abas">'+[['estatisticas','Dia'],['semanal','7 dias'],['mensal','Mês'],['anual','Ano']].map(([rota,nome])=>
-    `<a href="#${rota}" ${location.hash==='#'+rota?'class="ativa" aria-current="page"':''}>${nome}</a>`).join('')+'</div>'
+    `<a href="#${chave?chave+'/':''}${rota}" ${periodoAtual()===rota?'class="ativa" aria-current="page"':''}>${nome}</a>`).join('')+'</div>'
 }
 
 const reduzir=matchMedia('(prefers-reduced-motion: reduce)')
@@ -492,14 +623,198 @@ function concluir(){
   for(const valor of document.querySelectorAll('#painel .metric strong')) revelar(valor)
   revelar(lista.querySelector('.detalhes>div'))
 }
+const periodoAtual=()=>rotaPerfil(location.hash)?.periodo??location.hash.slice(1)
+const linkEstatistica=id=>'#'+id+'/'+periodoAtual()
+const emblema=p=>`<span class="avatar emblema"><svg aria-hidden="true" viewBox="0 0 24 24">${simbolo(p.sigla)}</svg></span>`
+let atualizarFavorito
+window.addEventListener('storage',()=>atualizarFavorito?.())
+window.addEventListener('pageshow',()=>atualizarFavorito?.())
+
+function favoritoPerfil(ref,orgao,cadastro){
+  const botao=$('seguirPerfil'), aviso=$('avisoFavorito')
+  const campo=orgao?'orgaos':'autoridades', id=orgao?ref.orgao_id:ref.id
+  const nome=orgao?ref.orgao:ref.nome
+  botao.setAttribute('aria-label','Favorito · '+nome)
+  function atualizar(alternar=false){
+    aviso.textContent=''
+    try{
+      const selecao=lerFavoritos(cadastro)
+      const ids=selecao[campo]
+      if(alternar){
+        selecao[campo]=ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]
+        salvarFavoritos(selecao)
+      }
+      const ativo=selecao[campo].includes(id)
+      botao.setAttribute('aria-pressed',String(ativo))
+      botao.title=ativo?'Remover dos favoritos':'Adicionar aos favoritos'
+    }catch{
+      if(alternar)aviso.textContent='Não foi possível atualizar os favoritos neste navegador.'
+      else{
+        botao.setAttribute('aria-pressed','false')
+        botao.title='Favoritos indisponíveis neste navegador'
+      }
+    }
+  }
+  atualizarFavorito=atualizar
+  botao.onclick=()=>atualizar(true)
+  atualizar()
+}
+
+function cabecalhoPerfil(rota,vinculos,data,cadastro){
+  const {chave,orgao,periodo}=rota
+  const titular=vinculos.find(p=>emExercicio(p,data))
+  const ref=titular||vinculos[0]
+  $('identidade').classList.add('perfil')
+  $('cobertura').hidden=true
+  for(const id of ['retrato','orgaoPerfil','seguirPerfil','abasPerfil'])$(id).hidden=false
+  $('titulo').textContent=orgao?ref.orgao:ref.nome
+  $('retrato').innerHTML=orgao?emblema(ref):selo(ref)
+  if(orgao){
+    const agregado=periodo&&periodo!=='estatisticas'
+    const pessoa=agregado?vinculos.find(p=>emExercicio(p,brasilia().slice(0,10))):titular
+    const diaLink=agregado?brasilia().slice(0,10):data
+    $('orgaoPerfil').innerHTML=pessoa?`${agregado?'Titular atual':'Titular na data'} · <a href="?data=${diaLink}#${pessoa.id}">${esc(pessoa.nome)} ${icon('chevron-right')}</a>`:'Sem titular identificado'
+  }else perfilOrgao(ref)
+  favoritoPerfil(ref,orgao,cadastro)
+  const diaAgenda=orgao||titular||!periodo?data:ref.fim&&data>ref.fim?ref.fim:[ref.inicio,'2022-10-09'].sort().at(-1)
+  const agenda=diaAgenda===data?'#'+chave:'?data='+diaAgenda+'#'+chave
+  $('abasPerfil').innerHTML=`<a href="${agenda}" ${periodo?'':'aria-current="page"'}>${icon('calendar-days')}Agenda</a>
+    <a href="#${chave}/${periodo||'estatisticas'}" ${periodo?'aria-current="page"':''}>${icon('chart-no-axes-column')}Estatísticas</a>`
+  document.title=$('titulo').textContent+' · '+(periodo?'Estatísticas':'Agenda')+' · '+$('data').textContent+' | Hora Pública'
+  return titular
+}
+
+function estatisticasPerfil(rota,itens,data){
+  const painel=$('painel'), lista=$('lista')
+  painel.innerHTML=abas(rota.chave)
+  lista.replaceChildren()
+  if(!itens.length){
+    const anteriorAno=rota.periodo==='anual'&&Number(data.slice(0,4))>2022
+    painel.insertAdjacentHTML('beforeend',`<article>Sem dados consolidados para este período. ${anteriorAno?`<a href="?data=${Number(data.slice(0,4))-1}-01-01#${rota.chave}/anual">Ver ano anterior</a>`:''}</article>`)
+    return
+  }
+  const total=k=>itens.reduce((n,p)=>n+p[k],0)
+  const dias=total('dias'), minutos=soma(itens)
+  const periodo={mensal:'mes',anual:'ano',semanal:'semana'}[rota.periodo]
+  const distribuicoes=periodo?graficosPeriodo(itens,periodo):graficos(itens[0].compromissos)
+  const indicadores=[[horasVisuais(minutos),'Horas agendadas','clock-3'],[total('total'),'Compromissos','calendar-check-2']]
+  if(periodo)indicadores.push([dias,'Dias cobertos','calendar-range'],[horasVisuais(Math.round(minutos/dias)),'Média por dia','activity'])
+  const nota=periodo?'A média inclui todos os dias cobertos, inclusive fins de semana.':''
+  painel.insertAdjacentHTML('beforeend',`<div class="indicadores-perfil">${metricas(indicadores)}</div>
+    ${distribuicoes||'<article>Sem compromissos publicados nos dias cobertos.</article>'}
+    ${metodo('Como calculamos',nota+' Horários simultâneos contam uma vez. Horas agendadas não medem a jornada de trabalho.')}`)
+  if(rota.orgao&&periodo){
+    const max=escala(itens)
+    lista.innerHTML='<h2 class="mes-titulo">Por titular</h2>'+itens.map(p=>linhaHoras(p,max,' · '+p.dias+(p.dias===1?' dia':' dias'))).join('')
+  }
+}
+
+async function carregarPerfil(rota){
+  const token=++pedido, data=dia.value, telaAtual=chaveTela()
+  const vigente=()=>token===pedido&&telaAtual===chaveTela()
+  const {periodo,orgao,chave}=rota
+  const painel=$('painel'), lista=$('lista')
+  const historicoAberto=tela===telaAtual&&document.querySelector('.historico-orgao')?.open
+  if(tela!==telaAtual)esperar('Consultando o perfil…')
+  try{
+    const cadastro=await lerCadastro()
+    if(!vigente())return
+    if(!Object.keys(cadastro).length)throw Error()
+    const pessoas=Object.values(cadastro)
+    const idOrgao=orgao&&pessoas.find(p=>rotaOrgao(p.sigla)===chave)?.orgao_id
+    const vinculos=orgao?pessoas.filter(p=>idOrgao&&p.orgao_id===idOrgao):[cadastro[chave]].filter(Boolean)
+    if(!vinculos.length)throw Error()
+    const titular=cabecalhoPerfil(rota,vinculos,data,cadastro)
+    const ano=data.slice(0,4), mesAlvo=data.slice(0,7), agora=brasilia()
+    const linhaDoTempo=orgao?`<details class="historico-orgao"><summary>Histórico de titulares</summary>${historicoPasta(vinculos,cadastro,ano)}</details>`:trajetoriaPerfil(vinculos[0],cadastro)
+    let itens=[], falha=false
+    if(periodo==='anual'){
+      const resumoAno=await obterAno(ano)
+      if(!vigente())return
+      const ids=new Set(vinculos.map(p=>p.id))
+      itens=resumoAno.pessoas.filter(p=>ids.has(p.id)).map(p=>({...cadastro[p.id],...p}))
+      falha=vinculos.some(p=>resumoAno.falhasPorId?.[p.id]?.length)
+    }else if(periodo==='semanal'){
+      const semana=await semanaPerfil(vinculos,data,consultarMes,agora)
+      itens=semana.itens
+      falha=semana.falha
+    }else if(periodo==='mensal'){
+      const fonte=await consultarMes(mesAlvo)
+      const abrangidos=vinculos.filter(p=>p.inicio.slice(0,7)<=mesAlvo&&(!p.fim||p.fim.slice(0,7)>=mesAlvo))
+      falha=abrangidos.some(p=>!fonte[p.id]||fonte[p.id].erro)
+      itens=abrangidos.filter(p=>fonte[p.id]).map(p=>mensal({...fonte[p.id],inicio:p.inicio,fim:p.fim},mesAlvo,agora)).filter(p=>p.dias)
+    }else if(titular){
+      const fonte=await consultarMes(mesAlvo)
+      if(!vigente())return
+      const ficha=fonte[titular.id]
+      if(!ficha)throw Error()
+      const p=resumo(ficha,data,agora)
+      falha=p.erro||!p.coleta
+      if(!falha)itens=[{...p,dias:1,total:p.compromissos.length}]
+      if(!periodo){
+        painel.replaceChildren()
+        dados=fonte;mes=mesAlvo
+        agendaPerfil(p,data===agora.slice(0,10),fonte)
+      }
+    }else if(!periodo){
+      painel.replaceChildren()
+      const ref=vinculos[0]
+      const ativa=ref.fim&&data>ref.fim?ref.fim:[ref.inicio,'2022-10-09'].sort().at(-1)
+      lista.innerHTML=orgao?'<article>Sem titular identificado no cadastro para esta data.</article>':
+        `<article>Data fora do período deste vínculo. <a href="?data=${ativa}#${ref.id}">Ver agenda de ${dataBR(ativa)}</a></article>`
+    }
+    if(!vigente())return
+    if(periodo)estatisticasPerfil(rota,itens,data)
+    if(falha&&periodo)painel.insertAdjacentHTML('beforeend','<p>Há falhas na coleta deste período.</p>')
+    if(linhaDoTempo){
+      const destino=orgao?painel:lista.querySelector('aside article')||lista
+      destino.insertAdjacentHTML(orgao?'afterbegin':'beforeend',linhaDoTempo)
+      if(historicoAberto)destino.querySelector('.historico-orgao').open=true
+    }
+  }catch(erro){
+    if(!vigente())return
+    painel.innerHTML=(periodo?abas(chave):'')+'<article>Não foi possível consultar o perfil neste período. <button id="repetirPerfil">Tentar novamente</button></article>'
+    lista.replaceChildren()
+    $('repetirPerfil').onclick=carregar
+  }finally{
+    if(vigente())concluir()
+  }
+}
+
+
+function agendaPerfil(p,hoje,fonte){
+  const lista=$('lista')
+  montarPerfil(lista,p,hoje)
+  const criar=$('criarCartao')
+  if(criar){
+    const data=dia.value
+    criar.onclick=async()=>{
+      const rotulo=criar.innerHTML
+      criar.disabled=true
+      criar.textContent='Preparando imagem…'
+      try{
+        const {abrir}=await import('./cartoes.mjs?v=semana3')
+        if(criar.isConnected) abrir(p,data,async alvo=>alvo===data.slice(0,7)?fonte:consultarMes(alvo),hora,semanaInicial)
+        semanaInicial=false
+      }catch{
+        criar.textContent='Tentar novamente'
+        return
+      }finally{criar.disabled=false}
+      criar.innerHTML=rotulo
+    }
+    if(semanaInicial) criar.click()
+  }
+}
 function mostrar(carregando=false){
-  desenhar(carregando)
-  if(!carregando && !['#anual','#semanal'].includes(location.hash)) concluir()
+  const renderizacao=desenhar(carregando)
+  if(!carregando && !rotaPerfil(location.hash) && !['#anual','#semanal'].includes(location.hash)) concluir()
+  return renderizacao
 }
 function desenhar(carregando){
-  const rota=location.hash.slice(1)||'inicio', porMes=rota==='mensal', porAno=rota==='anual', porSemana=rota==='semanal', stats=porSemana||porAno||porMes||rota==='estatisticas', sobre=rota==='sobre'
-  const individual=/^\d+$/.test(rota), agora=brasilia(), hoje=dia.value===agora.slice(0,10)
-  const destino='#'+(individual?'inicio':stats?'estatisticas':rota)
+  const alvoPerfil=rotaPerfil(location.hash)
+  const rota=periodoAtual()||'inicio', porMes=rota==='mensal', porAno=rota==='anual', porSemana=rota==='semanal', stats=porSemana||porAno||porMes||rota==='estatisticas', sobre=rota==='sobre'
+  const individual=!!alvoPerfil, agora=brasilia(), hoje=dia.value===agora.slice(0,10)
+  const destino='#'+(stats?'estatisticas':individual?'inicio':rota)
   for(const a of document.querySelectorAll('nav a')){
     a.classList.toggle('on',a.hash===destino)
     if(a.hash===destino) a.setAttribute('aria-current','page')
@@ -509,16 +824,16 @@ function desenhar(carregando){
   document.querySelector('.datas').hidden=sobre
   document.querySelector('.datas').classList.toggle('semana',porSemana)
   $('contexto').hidden=!individual
-  const pessoa=individual && !carregando && mes===dia.value.slice(0,7) && dados?.[rota]
-  const perfilAtivo=Boolean(pessoa && emExercicio(pessoa,dia.value))
-  $('cobertura').hidden=sobre||perfilAtivo
-  $('identidade').classList.toggle('perfil',perfilAtivo)
-  for(const id of ['retrato','orgaoPerfil','acoesPerfil']) $(id).hidden=!perfilAtivo
-  if(perfilAtivo){
-    $('retrato').innerHTML=selo(pessoa)
-    $('orgaoPerfil').textContent=pessoa.orgao
-    $('seguirPerfil').href='minha-agenda/?seguir='+pessoa.id
-    $('fontePerfil').href=fonte(pessoa)
+  const voltar=$('contexto').querySelector('a')
+  voltar.href=stats?'#'+rota:'#inicio'
+  voltar.lastChild.textContent=stats?' Todas as estatísticas':' Todas as agendas'
+  $('abasPerfil').hidden=!individual
+  $('cobertura').hidden=sobre||individual
+  if(!individual||tela!==chaveTela()){
+    atualizarFavorito=null
+    $('avisoFavorito').textContent=''
+    $('identidade').classList.remove('perfil')
+    for(const id of ['retrato','orgaoPerfil','seguirPerfil','abasPerfil'])$(id).hidden=true
   }
   $('titulo').textContent=sobre?'Sobre o projeto':porSemana?'Estatísticas da semana':porAno?'Estatísticas do ano':porMes?'Estatísticas do mês':stats?'Estatísticas do dia':individual?'Agenda individual':hoje?'Agendas de hoje':'Agendas públicas'
   $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replaceAll(' de ',' ').replaceAll('.','')
@@ -529,12 +844,11 @@ function desenhar(carregando){
   }
   if(porMes) $('data').textContent=new Date(dia.value+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
   if(porAno) $('data').textContent=dia.value.slice(0,4)
-  if(perfilAtivo)$('titulo').textContent=pessoa.nome
   document.title=$('titulo').textContent+(sobre?'':' · '+$('data').textContent)+' | Hora Pública'
   $('antes').setAttribute('aria-label',porSemana?'Semana anterior':porAno?'Ano anterior':porMes?'Mês anterior':'Dia anterior')
   $('depois').setAttribute('aria-label',porSemana?'Semana seguinte':porAno?'Ano seguinte':porMes?'Mês seguinte':'Dia seguinte')
-  if(!porAno&&!porSemana) $('painel').innerHTML=''
-  $('arquivo').hidden=!stats
+  if(!individual&&!porAno&&!porSemana) $('painel').innerHTML=''
+  $('arquivo').hidden=!stats||individual
   $('hoje').hidden=hoje
   $('linkDia').querySelector('span').textContent='Data escolhida · '+dataBR(dia.value)
   const principal=document.querySelector('.barra-titulo .compartilhar')
@@ -546,6 +860,7 @@ function desenhar(carregando){
   }
   const lista=$('lista')
   document.querySelector('.filtros').hidden=true
+  if(alvoPerfil){pedidoAno++;return carregarPerfil(alvoPerfil)}
   if(porAno) return compararAno(dia.value.slice(0,4))
   pedidoAno++
   if(porSemana)return painelSemana()
@@ -569,30 +884,6 @@ function desenhar(carregando){
   if(hoje)for(const p of validos){
     if(!atrasado(p))p.marcaAgora=Number(agora.slice(11,13))*60+Number(agora.slice(14,16))
   }
-  if(individual){
-    const p=todos.find(p=>p.id===Number(rota))
-    montarPerfil(lista,p,hoje)
-    const criar=$('criarCartao')
-    if(criar){
-      const data=dia.value, fonte=dados
-      criar.onclick=async()=>{
-        const rotulo=criar.innerHTML
-        criar.disabled=true
-        criar.textContent='Preparando imagem…'
-        try{
-          const {abrir}=await import('./cartoes.mjs?v=semana3')
-          if(criar.isConnected) abrir(p,data,async alvo=>alvo===data.slice(0,7)?fonte:consultarMes(alvo),hora,semanaInicial)
-          semanaInicial=false
-        }catch{
-          criar.textContent='Tentar novamente'
-          return
-        }finally{criar.disabled=false}
-        criar.innerHTML=rotulo
-      }
-      if(semanaInicial) criar.click()
-    }
-    return
-  }
   const eventos=validos.flatMap(p=>p.compromissos)
   const ultima=validos.map(p=>p.coleta).sort().at(-1)
   const falhas=todos.length-validos.length
@@ -613,10 +904,10 @@ function desenhar(carregando){
     (!filtro.value || (!p.erro && (filtro.value==='agora'?ativo(p):Boolean(p.compromissos.length)===(filtro.value==='com')))))
   resultados.sort((a,b)=>(stats?b.minutos-a.minutos:Number(ativo(b))-Number(ativo(a))||b.compromissos.length-a.compromissos.length)||a.nome.localeCompare(b.nome))
   $('sub').innerHTML+=' <small>'+resultados.length+'</small>'
-  lista.innerHTML=resultados.map(p=>stats?linhaHoras(p,1,null,'',hoje&&atrasado(p)?destaque(p,hoje):''):`<a class="row agenda-dia" href="#${p.id}">
-    <div class="person">${selo(p)}<div><b>${esc(p.nome)}</b><p>${esc(p.orgao)}</p></div></div>
+  lista.innerHTML=resultados.map(p=>stats?linhaHoras(p,1,'',hoje&&atrasado(p)?destaque(p,hoje):''):`<div class="row agenda-dia vinculo">
+    ${identidadeLinha(p,'#'+p.id)}
     <div>${destaque(p,hoje)}${p.erro||hoje&&atrasado(p)?'':mini(p,1)}</div>
-    <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</a>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
+    <div class="num">${p.erro?'—':tempo(p.minutos)+'<p>'+quantidade(p.compromissos.length)+'</p>'}</div>${icon('chevron-right')}</div>`).join('')||'<article>Nenhum resultado para esta seleção.</article>'
   if(busca.value.trim())lista.insertAdjacentHTML('afterbegin','<p><a href="buscar/">Buscar por participante ou assunto →</a></p>')
   if(!stats && dia.value>='2023-01-01' && !busca.value.trim() && !filtro.value){
     const planalto='https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/agenda-do-presidente-da-republica-lula/agenda-do-presidente-da-republica'
@@ -632,7 +923,7 @@ let ultimaConsulta=0,atividade=Date.now()
 async function carregar(){
   ultimaConsulta=Date.now()
   const token=++pedido, alvo=dia.value.slice(0,7)
-  if(location.hash==='#semanal'||location.hash==='#anual'||location.hash==='#sobre') return mostrar()
+  if(rotaPerfil(location.hash)||['#semanal','#anual','#sobre'].includes(location.hash)) return mostrar()
   if(mes!==alvo) mostrar(true)
   try{
     const json=await consultarMes(alvo)
@@ -659,9 +950,9 @@ dia.onchange=()=>mudar(dia.value||brasilia().slice(0,10))
 $('hoje').onclick=()=>mudar(brasilia().slice(0,10),true)
 for(const [id,n] of [['antes',-1],['depois',1]]) $(id).onclick=()=>{
   const data=new Date(dia.value)
-  if(location.hash==='#anual') data.setUTCFullYear(data.getUTCFullYear()+n,0,1)
-  else if(location.hash==='#mensal') data.setUTCMonth(data.getUTCMonth()+n,1)
-  else data.setUTCDate(data.getUTCDate()+n*(location.hash==='#semanal'?7:1))
+  if(periodoAtual()==='anual') data.setUTCFullYear(data.getUTCFullYear()+n,0,1)
+  else if(periodoAtual()==='mensal') data.setUTCMonth(data.getUTCMonth()+n,1)
+  else data.setUTCDate(data.getUTCDate()+n*(periodoAtual()==='semanal'?7:1))
   mudar(data.toISOString().slice(0,10))
 }
 busca.oninput=filtro.onchange=()=>mostrar()
@@ -670,20 +961,20 @@ window.onhashchange=()=>{
   semanaInicial=false
   document.querySelector('dialog.cartoes')?.close()
   const alvo=location.hash
-  const origem=/^#\d+$/.test(alvo) && $('lista').querySelector('.row[href="'+alvo+'"]')
+  const origem=/^#\d+$/.test(alvo) && $('lista').querySelector('.agenda-dia .abrir-agenda[href="'+alvo+'"]')?.closest('.row')
   function navegar(){
     if(location.hash!==alvo) return
     window.scrollTo(0,0)
-    if(mes!==dia.value.slice(0,7)) carregar()
-    else {pedido++;mostrar()}
+    if(mes!==dia.value.slice(0,7))return carregar()
+    pedido++;return mostrar()
   }
   if(!origem || reduzir.matches || !document.startViewTransition) return navegar()
   const retrato=origem.querySelector('.avatar')||origem
   retrato.style.viewTransitionName='autoridade'
-  const transicao=document.startViewTransition(()=>{
+  const transicao=document.startViewTransition(async()=>{
     retrato.style.viewTransitionName=''
     expandindo=true
-    try{navegar()}finally{expandindo=false}
+    try{await navegar()}finally{expandindo=false}
     const perfil=document.querySelector('.perfil .avatar')
     if(perfil){
       perfil.style.viewTransitionName='autoridade'
@@ -701,7 +992,7 @@ function atualizarVisivel(){
   const historica=dia.value.slice(0,7)<hoje.slice(0,7)
   const espera=intervaloConsulta(nivel,Date.now()-atividade>=300000)
   if(nivel<90&&(!historica||location.hash==='#anual')&&Date.now()-ultimaConsulta>=espera){carregar();return}
-  if(mes===hoje.slice(0,7)&&dia.value===hoje&&!location.hash.match(/^#(anual|semanal|sobre)$/))mostrar()
+  if(mes===hoje.slice(0,7)&&dia.value===hoje&&!['anual','semanal','sobre'].includes(periodoAtual()))mostrar()
 }
 function acompanhar(){
   setInterval(atualizarVisivel,60000)
