@@ -45,6 +45,31 @@ export function resumo(p, dia, agora) {
   return {...p,eventos,compromissos,atuais,proximos,faixas,minutos:Math.round(minutos)}
 }
 
+// As faixas de resumo já unem sobreposições e recortam o dia de Brasília.
+export function minutosPorHora(itens){
+  const horas=Array(24).fill(0)
+  for(const {faixas} of itens){
+    let acumulado=0
+    for(const [inicio,fim] of faixas){
+      for(let h=Math.floor(inicio/60);h*60<fim;h++){
+        const antes=Math.round(acumulado)
+        acumulado+=Math.min(fim,(h+1)*60)-Math.max(inicio,h*60)
+        // Arredondar por titular, como no total diário.
+        horas[h]+=Math.round(acumulado)-antes
+      }
+    }
+  }
+  return horas
+}
+
+export function somarSeries(itens){
+  const valores=Array(itens[0].serie.length).fill(null)
+  for(const {serie} of itens)serie.forEach((minutos,i)=>{
+    if(minutos!=null)valores[i]=(valores[i]??0)+minutos
+  })
+  return valores
+}
+
 // Considera apenas dias encerrados e já alcançados pela última coleta válida.
 // Conta cada compromisso uma vez por vínculo, mesmo quando atravessa a meia-noite.
 function distribuicao(n){

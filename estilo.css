@@ -124,15 +124,17 @@ time:after{position:absolute;content:'';width:10px;height:10px;border-radius:50%
 .curso .evento{border-color:#19a78e;background:#eefff9}
 .vazio{display:block}
 .charts{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
-.bars{height:130px;display:flex;align-items:end;margin:28px 0 20px;background:repeating-linear-gradient(to top,#e9eeef 0 1px,transparent 1px 25%)}
+.escala-horas{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:28px}
+.eixo-horas{height:130px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);line-height:0}
+.bars{height:130px;display:flex;align-items:end;margin:0 0 20px;border-top:1px solid #e9eeef;background:repeating-linear-gradient(to top,#e9eeef 0 1px,transparent 1px 25%)}
 .bars div{height:100%;flex:1;position:relative}
-.bars i{position:absolute;bottom:0;width:78%;left:11%;border-radius:5px 5px 0 0;background:#149982;min-height:2px}
+.bars i{position:absolute;bottom:0;width:78%;left:11%;border-radius:5px 5px 0 0;background:#149982}
 .bars small{position:absolute;top:104%;font-size:12px}
 .bars .lacuna i{background:none;min-height:0}
 .bars .lacuna small{color:#667780}
 .bars .lacuna:before{content:"";position:absolute;bottom:0;width:75%;height:4px;background:#d4dce0}
-.bars div:first-child:after{left:0;transform:none}
-.bars div:last-child:after{left:auto;right:0;transform:none}
+.bars div:is(:hover,:focus):nth-child(-n+5):after{left:0;transform:none}
+.bars div:is(:hover,:focus):nth-last-child(-n+5):after{left:auto;right:0;transform:none}
 .bars .pico{background:#f5bd4e}
 .bars div:is(:hover,:focus):after{content:attr(data-tip);position:absolute;left:50%;transform:translateX(-50%);top:-25px;background:var(--ink);color:white;padding:3px 8px;border-radius:7px;font-size:12px;white-space:nowrap;z-index:1}
 .mix{gap:8%;margin-top:20px}
